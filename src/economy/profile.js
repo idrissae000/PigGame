@@ -2,14 +2,16 @@ import P from './progression.json';
 
 const KEY = 'undead-siege.save';
 const blank = () => ({
+  v: 2, // 2: player health went from 200 to 1000, and armor scaled with it
   bacon: 0, xp: 0, level: 1, armor: 0, weapons: ['sidearm', 'knife'], ammo: {}, items: {}, friends: [], twoSaved: false,
-  achievements: {}, counters: {}, goldSkin: false, run: null, bestWave: 0, reached: [],
+  achievements: {}, counters: {}, goldSkin: false, run: null, bestWave: 0, reached: [], eggs: [],
 });
 
 /** Account-wide save: bacon, XP, gear and achievements persist across chapters and playthroughs. `run` is the current story. */
 export class Profile {
   constructor() {
     let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch { /* unreadable save: start fresh */ }
+    if (s && !s.v) { s.v = 2; s.armor = (s.armor || 0) * 5; }
     Object.assign(this, blank(), s || {});
     this.onChange = () => {}; this.onLevel = () => {}; this.onAchievement = () => {};
   }

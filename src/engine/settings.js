@@ -5,6 +5,7 @@ export const ACTIONS = {
   jump: 'Jump', sprint: 'Sprint (hold)', crouch: 'Crouch (toggle)',
   fire: 'Shoot', ads: 'Aim down sights / alt-fire', reload: 'Reload', interact: 'Interact',
   throw: 'Throw lure', block: 'Block (hold) / Parry (tap)', ability: 'Character ability', wheel: 'Potion wheel (hold)',
+  camera: 'Switch first / third person',
   next: 'Next weapon', prev: 'Previous weapon', slot1: 'Primary', slot2: 'Secondary', slot3: 'Melee',
 };
 
@@ -12,12 +13,12 @@ export const DEFAULT_BINDS = {
   forward: ['KeyW'], back: ['KeyS'], left: ['KeyA'], right: ['KeyD'],
   jump: ['Space'], sprint: ['ShiftLeft'], crouch: ['ControlLeft', 'KeyC'],
   fire: ['Mouse0'], ads: ['Mouse2'], reload: ['KeyR'], interact: ['KeyE'],
-  throw: ['KeyG'], block: ['KeyF'], ability: ['KeyQ'], wheel: ['Tab'],
+  throw: ['KeyG'], block: ['KeyF'], ability: ['KeyQ'], wheel: ['Tab'], camera: ['KeyV'],
   next: ['WheelDown'], prev: ['WheelUp'], slot1: ['Digit1'], slot2: ['Digit2'], slot3: ['Digit3'],
 };
 
 const DEFAULTS = {
-  sensitivity: 1, fov: 75, invertY: false, volume: 0.7, ambience: 0.7,
+  sensitivity: 1, fov: 75, invertY: false, thirdPerson: false, volume: 0.7, ambience: 0.7,
   quality: 'high', qualityPicked: false, difficulty: 'normal',
 };
 

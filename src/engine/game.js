@@ -4,10 +4,12 @@ import { Audio } from './audio.js';
 import { Gfx } from './gfx.js';
 import { LIMITS } from './gpu.js';
 import { Fx } from './fx.js';
+import { Crowd } from '../enemies/crowd.js';
 import { Profile } from '../economy/profile.js';
 import { Pickups } from '../economy/pickups.js';
 import POTIONS from '../economy/potions.json';
 import { Player } from '../player/player.js';
+import { Body } from '../player/body.js';
 import { Weapons } from '../player/weapons.js';
 import { Abilities } from '../player/abilities.js';
 import { Projectiles } from '../player/projectiles.js';
@@ -29,10 +31,10 @@ const FWD_BACK = 1.9; // how far round behind an enemy counts as "from behind" (
 export class Game {
   constructor(canvas, ui) {
     this.settings = new Settings(); this.input = new Input(canvas, this.settings); this.audio = new Audio(this.settings);
-    this.gfx = new Gfx(canvas, this.settings); this.fx = new Fx(this.gfx); this.profile = new Profile();
+    this.gfx = new Gfx(canvas, this.settings); this.fx = new Fx(this.gfx); this.crowd = new Crowd(this.gfx.scene); this.profile = new Profile();
     this.enemies = []; this.allies = []; this.shooters = 0; this.stage = null; this.paused = true; this.cinematic = false; this.uiOpen = false; this.prompt = ''; this.stats = {};
     this.hud = new Hud(ui, this);
-    this.player = new Player(this); this.weapons = new Weapons(this); this.abilities = new Abilities(this); this.abilities.jobs = [];
+    this.player = new Player(this); this.body = new Body(this); this.weapons = new Weapons(this); this.abilities = new Abilities(this); this.abilities.jobs = [];
     this.projectiles = new Projectiles(this); this.pickups = new Pickups(this); this.propaganda = new Propaganda(this); this.seq = new Sequencer(this);
     this.menus = new Menus(ui, this);
     this.profile.onLevel = (l) => { this.audio.play('level'); this.hud.title('LEVEL ' + l, 'New gear unlocked at the HQ', 2.4); };
@@ -69,8 +71,8 @@ export class Game {
     if (this.paused || this.uiOpen) { this.input.endFrame(); return; }
     if (this.slowmo > 0) { this.slowmo -= dt; dt *= 0.35; }
     s.tick(dt); if (this.stage !== s) return;
-    if (this.cinematic) this.seq.update(dt);
-    else {
+    if (this.cinematic) { this.seq.update(dt); this.body.hide(); } else {
+      if (this.controlsOn && this.input.pressed('camera')) { this.settings.thirdPerson = !this.settings.thirdPerson; this.settings.save(); this.player.camDist = 0; this.hud.toast(this.settings.thirdPerson ? 'Third person' : 'First person'); }
       this.player.update(dt); this.weapons.update(dt); this.abilities.update(dt); if (this.controlsOn && !this.player.dead && this.input.pressed('throw')) this.throwLure();
       if (this.enemies.length && !this.player.dead) s.world.updateFlow(this.player.pos.x, this.player.pos.z);
       for (const e of [...this.enemies]) { e.update(dt); if (this.stage !== s) return; }
@@ -78,30 +80,34 @@ export class Game {
       this.enemies = this.enemies.filter((e) => { if ((e.dead || e.cured) && e.corpseT <= 0) { e.dispose(); return false; } return true; });
       this.capEnemies();
       this.projectiles.update(dt); if (this.stage !== s) return;
-      this.pickups.update(dt); this.interaction();
+      this.pickups.update(dt); this.interaction(); this.body.update(dt);
     }
+    this.crowd.update(this.enemies);
     if (s.def.rain) { this.roofT = (this.roofT || 0) - dt; if (this.roofT <= 0) { this.roofT = 0.2; const c = this.gfx.camera.position; this.fx.rain.visible = !s.world.raycast(c, UP, 12); } }
-    this.gfx.showGun = !this.cinematic && !this.player.dead && !s.def.unarmed;
+    this.gfx.showGun = !this.cinematic && !this.player.third && !this.player.dead && !s.def.unarmed;
     this.propaganda.update(dt);
     this.fx.update(dt, this.gfx.camera.position, s.level.fires);
     this.hud.update(dt);
     this.input.endFrame();
   }
 
-  /** Bounds what enemies cost to draw: the oldest corpses fade early and only the nearest living ones are rendered. */
+  /** Bounds what enemies cost to draw: the oldest corpses fade early and only the nearest living ones get a full model. The rest go to the crowd. */
   capEnemies() {
     let extra = -LIMITS.corpses, alive = 0; for (const e of this.enemies) if (!e.dead) alive++; else if (!e.boss && !e.opts.lootable && e.corpseT > 1.5) extra++;
     if (extra > 0) for (const e of this.enemies.filter((q) => q.dead && !q.boss && !q.opts.lootable && q.corpseT > 1.5).sort((a, b) => a.corpseT - b.corpseT).slice(0, extra)) e.corpseT = 1.5;
-    if (alive <= LIMITS.enemiesDrawn) return;
-    const p = this.player.pos, far = this.enemies.filter((e) => !e.dead && !e.boss && e.actor.root.visible).sort((a, b) => dist2D(a.pos, p) - dist2D(b.pos, p));
-    for (let i = LIMITS.enemiesDrawn; i < far.length; i++) far[i].actor.root.visible = false;
+    if (alive <= LIMITS.enemiesDrawn) { for (const e of this.enemies) e.lod = false; return; }
+    const p = this.player.pos, far = this.enemies.filter((e) => !e.dead && !e.boss && e.actor.root.visible);
+    // Soldiers count as closer, so their aim tells stay readable; so do current models, so nobody flickers at the cut-off.
+    for (const e of far) e.rank = dist2D(e.pos, p) - (e.isPig ? 10 : 0) - (e.lod ? 0 : 2);
+    far.sort((a, b) => a.rank - b.rank).forEach((e, i) => { e.lod = i >= LIMITS.enemiesDrawn && !e.cured && !e.def.passive; if (i >= LIMITS.enemiesDrawn) e.actor.root.visible = false; });
   }
 
   // ---- stages ----
   loadBackdrop() { this.gfx.guard.grace(); this.teardown(); const d = STAGES.menu; this.stage = new Stage(this, d); this.stage.load(); this.gfx.showGun = false; this.hud.show(false); this.fx.rain.visible = !!d.rain; }
   teardown() {
+    this.body.hide();
     const s = this.stage; this.stage = null; if (s) s.dispose();
-    this.enemies.forEach((e) => e.dispose()); this.allies.forEach((a) => a.dispose?.()); this.enemies = []; this.allies = []; this.shooters = 0;
+    this.enemies.forEach((e) => e.dispose()); this.allies.forEach((a) => a.dispose?.()); this.enemies = []; this.allies = []; this.shooters = 0; this.crowd.update([]);
     this.projectiles.clear(); this.pickups.clear(); this.fx.clear(); this.cinematic = false; this.prompt = ''; this.slowmo = 0; this.seq.cam = null; this.seq.choosing = null;
   }
   /** Load a stage and run its script; the script's return value is the next stage id. */
@@ -117,6 +123,7 @@ export class Game {
     this.fx.rain.visible = !!def.rain; this.propaganda.reset(); this.gfx.camera.fov = this.settings.fov; this.gfx.camera.updateProjectionMatrix();
     this.hud.fade(1, 0); this.hud.fade(0, 1.2); this.paused = false; this.uiOpen = false;
     if (def.start) this.player.spawn(...def.start); if (run?.at && !def.noSave) this.player.spawn(run.at.x, run.at.z, run.at.yaw);
+    if (!fresh || (run?.at && !def.noSave)) this.player.invulnT = 3; // nobody gets killed on the spot they respawn on
     this.player.updateCamera(0.016);
     def.run(s).then((next) => { if (this.stage !== s) return; p.save(); if (next) this.loadStage(next); else if (next === null) this.toMenu(); })
       .catch((e) => { if (!(e instanceof StageAbort)) { console.error(e); this.lastError = e; } });
@@ -144,7 +151,7 @@ export class Game {
   }
   onEnemyKilled(e, info) {
     const p = this.profile, n = e.bacon ? e.bacon() : 0; if (n) { this.pickups.drop('bacon', e.pos, n); }
-    if (e.isPig && Math.random() < (e.def.ammo || 0)) this.pickups.drop('ammo', e.pos, 0.08 + Math.random() * 0.12);
+    if (Math.random() < (e.def.ammo || 0)) this.pickups.drop('ammo', e.pos, 0.08 + Math.random() * 0.12);
     if (e.def.xp) p.addXp(e.def.xp); p.count('kills'); this.weapons.onKill(info); this.stage.onKill?.(e, info);
   }
   onEnemyCured(e) { this.profile.addXp(e.def.cureXp || 0); this.profile.count('cured'); this.hud.toast(`Cured. +${e.def.cureXp || 0} XP`, 'good'); this.stage.onCured?.(e); }
@@ -155,7 +162,8 @@ export class Game {
   canBackstab(e) { if (!e.hostile || e.alert || e.boss) return false; return Math.abs(angleDiff(e.yaw, Math.atan2(this.player.pos.x - e.pos.x, this.player.pos.z - e.pos.z))) > FWD_BACK; }
   explode(p, r, dmg, info = {}) {
     this.fx.explosion(p, r, info.color); this.audio.play('explosion', { pos: p, range: 110 }); this.player.shake(clamp(1 - this.player.pos.distanceTo(p) / (r * 5), 0, 0.7)); this.noise(p, 45, 'gunshot');
-    let kills = 0; for (const e of [...this.enemies]) { if (!e.hostile) continue; const d = Math.max(0, Math.hypot(e.pos.x - p.x, e.pos.y + 0.9 - p.y, e.pos.z - p.z) - e.radius); if (d > r) continue; if (e.takeDamage(dmg * (d < r * 0.35 ? 1 : 1 - (d / r - 0.35) * 0.75), { chain: true, ...info })) kills++; this.hud.hitmarker(e.dead, false); }
+    const cold = info.weapon && this.abilities.cold; if (cold) dmg *= cold.damage;
+    let kills = 0; for (const e of [...this.enemies]) { if (!e.hostile) continue; const d = Math.max(0, Math.hypot(e.pos.x - p.x, e.pos.y + 0.9 - p.y, e.pos.z - p.z) - e.radius); if (d > r) continue; if (e.takeDamage(dmg * (d < r * 0.35 ? 1 : 1 - (d / r - 0.35) * 0.75), { chain: true, ...info })) kills++; else if (cold) this.abilities.chill(e); this.hud.hitmarker(e.dead, false); }
     this.stage.onExplosion?.(p, r); return kills;
   }
 
@@ -178,7 +186,7 @@ export class Game {
   /** Lob a tin can: sound-reactive enemies go and look. */
   throwLure() {
     if (this.lures <= 0) { this.audio.play('deny'); this.hud.toast('Nothing left to throw'); return; }
-    this.lures--; const P = this.player, d = P.dir(); d.y += 0.18; this.audio.play('swing');
+    this.lures--; const P = this.player, d = P.aim(); d.y += 0.18; this.audio.play('swing');
     this.projectiles.spawn({ mesh: 'can', pos: P.eye().clone().addScaledVector(P.dir(), 0.4), vel: d.normalize().multiplyScalar(15), gravity: 12, owner: 'player', spin: 14, onHit: (p) => { this.audio.play('block', { pos: p }); this.audio.play('coin', { pos: p, vol: 0.6 }); this.fx.ring({ x: p.x, z: p.z, y: 0 }, 3, 0.6, 0xffffff, 'wave'); this.noise(p, 15, 'lure'); } });
   }
   usePotion(id) {

@@ -39,9 +39,9 @@ export class Hud {
     const g = this.game, P = g.player, p = g.profile, W = g.weapons, d = W.def, a = W.ammo, q = this.q, cine = g.cinematic;
     this.set('cine', cine, (v) => { q.play.style.opacity = v ? 0 : 1; q.skip.classList.toggle('on', v); });
     // Vitals
-    const hp = Math.ceil(P.hp); this.set('hp', hp, () => { this.$('.hp i').style.width = hp / P.maxHp * 100 + '%'; this.$('.hp').classList.toggle('low', hp < 60); this.$('.hp em').style.width = hp / P.maxHp * 100 + '%'; });
+    const hp = Math.ceil(P.hp); this.set('hp', hp, () => { this.$('.hp i').style.width = hp / P.maxHp * 100 + '%'; this.$('.hp').classList.toggle('low', hp < P.maxHp * 0.3); this.$('.hp em').style.width = hp / P.maxHp * 100 + '%'; });
     this.txt(q.hpn, 'hpn', hp + (P.over > 0 ? ` +${Math.ceil(P.over)}` : '') + (p.armor > 0 ? `  ·  ${Math.ceil(p.armor)} armor` : ''));
-    this.set('arm', Math.ceil(p.armor + P.over), (v) => { this.$('.armor i').style.width = clamp(v, 0, 200) / 2 + '%'; });
+    this.set('arm', Math.ceil(p.armor + P.over), (v) => { this.$('.armor i').style.width = clamp(v / P.maxHp, 0, 1) * 100 + '%'; });
     // Weapon
     this.txt(q.wname, 'wn', d.name);
     const melee = d.kind === 'melee', bat = !!d.battery;
@@ -55,9 +55,9 @@ export class Hud {
     // Crosshair
     const spr = d.kind === 'melee' ? 5 : 5 + (W.adsHeld ? 0 : 5 + P.speedNow * 1.1) + W.kickZ * 160; this.set('spr', Math.round(spr), (v) => q.cross.style.setProperty('--g', v + 'px')); this.set('ads', W.adsHeld, (v) => q.cross.classList.toggle('ads', v)); this.set('blk', P.blocking, (v) => q.cross.classList.toggle('blk', v));
     // Ability
-    const A = g.abilities, def = A.def; if (def) { this.txt(this.$('.abil small'), 'abn', A.activeT > 0 ? `${def.name} ${Math.ceil(A.activeT)}s` : A.cd > 0 ? Math.ceil(A.cd) + 's' : def.name); this.txt(this.$('.abil kbd'), 'abk', g.input.label('ability')); const k = A.activeT > 0 ? A.activeT / def.duration : 1 - A.cd / def.cooldown; this.set('abp', Math.round(k * 107), (v) => { this.$('.abil .p').style.strokeDashoffset = 107 - v; }); this.set('abr', A.cd <= 0, (v) => q.abil.classList.toggle('ready', v)); }
+    const A = g.abilities, def = A.def; if (def) { this.set('abt', def.ui?.join() || '', () => { q.abil.classList.toggle('tint', !!def.ui); if (def.ui) { q.abil.style.setProperty('--a1', def.ui[0]); q.abil.style.setProperty('--a2', def.ui[1]); } }); this.txt(this.$('.abil small'), 'abn', A.activeT > 0 ? `${def.name} ${Math.ceil(A.activeT)}s` : A.cd > 0 ? Math.ceil(A.cd) + 's' : def.name); this.txt(this.$('.abil kbd'), 'abk', g.input.label('ability')); const k = A.activeT > 0 ? A.activeT / def.duration : 1 - A.cd / def.cooldown; this.set('abp', Math.round(k * 107), (v) => { this.$('.abil .p').style.strokeDashoffset = 107 - v; }); this.set('abr', A.cd <= 0, (v) => q.abil.classList.toggle('ready', v)); }
     this.set('quick', JSON.stringify(p.items) + g.input.label('wheel'), () => { const c1 = p.item('cure1'), c2 = p.item('cure2'), pot = Object.entries(p.items).filter(([k, n]) => n && !k.startsWith('cure')).reduce((s, [, n]) => s + n, 0); q.quick.innerHTML = `<span title="Level 1 Cure">Ⅰ&thinsp;×${c1}</span><span>Ⅱ&thinsp;×${c2}</span><span><kbd>${g.input.label('wheel')}</kbd> ${pot} potions</span>`; });
-    const bs = [...Object.entries(P.buffs).map(([k, b]) => `<span class="${k}">${k} +${Math.round(b.value * 100)}% <b>${Math.ceil(b.t)}s</b></span>`), P.over > 0 ? `<span class="over">overshield <b>${Math.ceil(P.overT)}s</b></span>` : ''].join(''); this.set('buffs', bs, (v) => { q.buffs.innerHTML = v; });
+    const bs = [P.invulnT > 0 ? `<span class="over">invincible <b>${Math.ceil(P.invulnT)}s</b></span>` : '', A.cold ? `<span class="speed">ice weapons <b>${Math.ceil(A.activeT)}s</b></span>` : '', ...Object.entries(P.buffs).map(([k, b]) => `<span class="${k}">${k} +${Math.round(b.value * 100)}% <b>${Math.ceil(b.t)}s</b></span>`), P.over > 0 ? `<span class="over">overshield <b>${Math.ceil(P.overT)}s</b></span>` : ''].join(''); this.set('buffs', bs, (v) => { q.buffs.innerHTML = v; });
     // Prompt
     this.set('pr', g.prompt ? g.prompt + g.input.label('interact') : '', () => { q.prompt.innerHTML = g.prompt ? `<kbd>${g.input.label('interact')}</kbd> ${esc(g.prompt)}` : ''; });
     // Stealth

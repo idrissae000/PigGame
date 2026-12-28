@@ -46,6 +46,7 @@ export class Weapons {
     this.reloadT = this.reloadMax = w.reload / this.game.player.speedBuff(); this.game.audio.play('reload');
   }
   muzzleWorld() {
+    const P = this.game.player; if (P.third) return P.eye().clone().addScaledVector(P.dir(), 0.75).add(new Vector3(Math.cos(P.yaw) * 0.22, -0.28, -Math.sin(P.yaw) * 0.22));
     const c = this.game.gfx.camera, u = this.vm.userData, l = this.vm.position.clone().add(u.muzzle);
     return c.localToWorld(l);
   }
@@ -56,8 +57,9 @@ export class Weapons {
     return { wall: best ? null : w, hit: best, t: lim, point: o.clone().addScaledVector(d, lim) };
   }
   damage(e, n, h, dir, extra = {}) {
-    const g = this.game, head = h?.part === 'head', final = n * (head && !extra.noHead ? HEAD_MUL : 1) * g.player.damageBuff();
+    const g = this.game, head = h?.part === 'head', cold = g.abilities.cold, final = n * (cold ? cold.damage : 1) * (head && !extra.noHead ? HEAD_MUL : 1) * g.player.damageBuff();
     const killed = e.takeDamage(final, { weapon: this.cur, head, mouth: h?.mouth, dir, ...extra });
+    if (cold && !killed) g.abilities.chill(e);
     if (!extra.dot) { g.hud.hitmarker(killed, head); g.audio.play(head ? 'head' : 'hit'); }
     if (killed && this.def.killExplosion && !extra.chain) { const k = this.def.killExplosion; g.explode(e.pos.clone().setY(1), k.radius, final * k.fraction, { chain: true, weapon: this.cur }); }
     return killed;
@@ -80,6 +82,7 @@ export class Weapons {
     if (this.swingT > 0) { const b = this.swingT; this.swingT -= dt; if (b > this.swingMax * 0.6 && this.swingT <= this.swingMax * 0.6) this.meleeHit(); }
     if (play && !P.blocking) {
       const want = w.auto || w.kind === 'melee' ? I.isDown('fire') : I.pressed('fire');
+      if (w.blast && I.isDown('ads') && this.cool <= 0 && this.swingT <= 0) { this.cool = 0.16; this.blast(w.blast); }
       if (w.kind === 'melee' && w.throw && I.pressed('ads') && this.throwCd <= 0) this.throwHammer();
       if (want && this.cool <= 0 && this.reloadT <= 0 && this.swingT <= 0) this.fire(dt);
       else if (I.pressed('fire') && w.mag && !w.infinite && s.mag <= 0 && s.reserve <= 0) g.audio.play('empty');
@@ -89,14 +92,13 @@ export class Weapons {
   fire(dt) {
     const g = this.game, P = g.player, w = this.def, s = this.ammo, rate = P.speedBuff();
     if (w.kind === 'melee') {
-      if (this.charged?.id === this.cur && w.charge.blast) { this.cool = 0.16; this.blast(w.charge.blast); return; }
       const k = this.charged?.id === this.cur ? w.charge.speedMul || 1 : 1; this.swingT = this.swingMax = w.swing / rate / k; this.swingSide = -(this.swingSide || 1); g.audio.play('swing'); return;
     }
     if (w.kind === 'beam') { this.beam(dt, w, s); return; }
     if (!w.infinite && s.mag <= 0) { if (s.reserve > 0) this.startReload(); else if (g.input.pressed('fire')) g.audio.play('empty'); return; }
     if (!w.infinite) s.mag--;
     this.cool = 60 / w.rpm / rate;
-    const o = P.eye().clone(), sp = w.spread * (this.adsHeld ? 0.25 : 1) * (P.crouched ? 0.7 : 1) * (1 + P.speedNow * 0.12), d = P.dir();
+    const o = P.eye().clone(), sp = w.spread * (this.adsHeld ? 0.25 : 1) * (P.crouched ? 0.7 : 1) * (1 + P.speedNow * 0.12), d = P.aim();
     d.x += rand(-sp, sp); d.y += rand(-sp, sp); d.z += rand(-sp, sp); d.normalize();
     const mz = this.muzzleWorld();
     g.audio.play(w.sound); g.noise(P.pos, 38, 'gunshot');
@@ -111,14 +113,14 @@ export class Weapons {
     }
     g.gfx.vmFlash.intensity = 5; g.fx.flash(mz, 0xffb060, 26, 13);
     g.fx.burst(mz, 3, { speed: 2, color: [3, 1.8, 0.6], life: 0.08, size: 0.022, g: 0 });
-    const r = this.trace(o, d, 160); if (Math.random() < 0.75 || w.infinite) g.fx.tracer(mz, r.point);
+    const r = this.trace(o, d, 160); if (Math.random() < 0.75 || w.infinite) g.fx.tracer(mz, r.point, g.abilities.cold ? 0x7fd8ff : undefined);
     if (r.hit) { g.fx.blood(r.point, d); this.damage(r.hit.e, w.damage, r.hit.h, d); } else if (r.wall) g.fx.impact(r.point, r.wall.normal);
   }
   beam(dt, w, s) {
     const g = this.game, P = g.player;
     if (s.battery <= 0 || this.batteryLock[this.cur]) { if (s.battery <= 0) this.batteryLock[this.cur] = true; if (g.input.pressed('fire')) g.audio.play('empty'); return; }
     s.battery -= dt; this.beamOn = true;
-    const o = P.eye().clone(), d = P.dir(), r = this.trace(o, d, 90), mz = this.muzzleWorld(), c = w.color;
+    const o = P.eye().clone(), d = P.aim(), r = this.trace(o, d, 90), mz = this.muzzleWorld(), c = w.color;
     if (w.model === 'eyes') { const side = new Vector3(Math.cos(P.yaw), 0, -Math.sin(P.yaw)); for (const k of [-0.05, 0.05]) g.fx.tracer(o.clone().addScaledVector(side, k).addScaledVector(d, 0.3).setY(o.y - 0.03), r.point, c, 0.014, 0.03); } else g.fx.tracer(mz, r.point, c, 0.016, 0.03);
     this.bt = (this.bt || 0) - dt; if (this.bt <= 0) { this.bt = 0.09; g.audio.play('laser'); g.noise(P.pos, 24, 'gunshot'); g.fx.burst(r.point, 3, { speed: 2, color: c === '#ff2020' ? [3, 0.4, 0.2] : [0.4, 3, 0.7], life: 0.3 }); if (r.hit) g.hud.hitmarker(false, false); }
     if (r.hit) { const e = r.hit.e; if (w.burn) e.burn(w.burn, w.burnTime); if (w.slow) e.slow(w.slow, 0.6); this.damage(e, w.damage * dt * P.speedBuff(), null, d, { dot: true }); }
@@ -126,13 +128,14 @@ export class Weapons {
   meleeHit() {
     const g = this.game, P = g.player, w = this.def, d = P.dir(), o = P.eye().clone(); let any = false;
     const mul = this.charged?.id === this.cur ? w.charge.damageMul || 1 : 1;
-    for (const e of [...g.enemies]) {
+    // Nearest first, so a weapon that hits one target hits the one in front.
+    for (const e of [...g.enemies].sort((a, b) => a.pos.distanceToSquared(P.pos) - b.pos.distanceToSquared(P.pos))) {
       if (!e.hostile) continue;
       const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, l = Math.hypot(dx, dz);
       if (l > w.range + e.radius || Math.abs(e.pos.y - P.pos.y) > 2.2) continue;
       if ((dx * -Math.sin(P.yaw) + dz * -Math.cos(P.yaw)) / (l || 1) < 0.62) continue;
       if (!g.world.sees(o, e.head())) continue;
-      const back = g.canBackstab(e); if (any && w.range < 2.2 && !back) continue;
+      const back = g.canBackstab(e); if (any && w.single && !back) continue;
       any = true; g.fx.blood(e.head().setY(e.pos.y + 1.2), d, 10);
       this.damage(e, w.damage * mul, null, d, { melee: true, stealthKill: back }); if (back) g.hud.toast('Takedown', 'good');
     }
@@ -140,12 +143,12 @@ export class Weapons {
     else { const h = g.world.raycast(o, d, w.range); if (h) { g.fx.impact(h.point, h.normal); g.audio.play('block', { vol: 0.5 }); } }
   }
   blast(n) {
-    const g = this.game, P = g.player, d = P.dir(), o = P.eye().clone(), r = this.trace(o, d, 100), mz = this.muzzleWorld();
+    const g = this.game, P = g.player, d = P.aim(), o = P.eye().clone(), r = this.trace(o, d, 100), mz = this.muzzleWorld();
     g.fx.tracer(mz, r.point, 0xff3a1a, 0.05, 0.12); g.fx.burst(r.point, 10, { speed: 5, color: [3, 0.6, 0.2] }); g.audio.play('laser', { vol: 5 }); P.shake(0.1); this.kickZ = 0.05; g.noise(P.pos, 30, 'gunshot');
     if (r.hit) this.damage(r.hit.e, n, null, d);
   }
   throwHammer() {
-    const g = this.game, P = g.player, t = this.def.throw, id = this.cur, o = P.eye().clone(), d = P.dir();
+    const g = this.game, P = g.player, t = this.def.throw, id = this.cur, o = P.eye().clone(), d = P.aim();
     this.throwCd = t.cooldown; this.swingT = this.swingMax = 0.4; g.audio.play('swing');
     g.projectiles.spawn({ mesh: 'hammer', pos: o.addScaledVector(d, 0.6), vel: d.clone().multiplyScalar(34), gravity: 2, owner: 'player', spin: 16, pad: 0.15, onHit: (p) => {
       for (let i = 0; i < 7; i++) { let a = p.clone().add(new Vector3(rand(-1, 1), 13, rand(-1, 1))); for (let k = 0; k < 5; k++) { const b = a.clone().lerp(p, 1 / (5 - k)).add(k < 4 ? new Vector3(rand(-0.8, 0.8), 0, rand(-0.8, 0.8)) : new Vector3()); g.fx.tracer(a, b, 0x88ccff, 0.03, 0.22); a = b; } }

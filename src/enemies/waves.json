@@ -1,8 +1,8 @@
 {
-  "maxAlive": 16, "spawnGap": 0.9, "rest": 14,
+  "maxAlive": 44, "spawnGap": 0.35, "rest": 14,
   "waves": [
-    { "mid": 5 }, { "mid": 8 }, { "mid": 8, "late": 2 }, { "mid": 6, "late": 2, "guard": 2 }, { "mid": 8, "late": 3, "guard": 4 },
-    { "guard": 6, "late": 4, "brute": 1 }, { "mid": 12, "guard": 5, "brute": 1 }, { "guard": 8, "sniper": 2, "brute": 1 }, { "mid": 14, "late": 6, "brute": 2 }, { "guard": 10, "sniper": 2, "brute": 3 }
+    { "mid": 12 }, { "mid": 20 }, { "mid": 24, "late": 5 }, { "mid": 26, "late": 6, "guard": 3 }, { "mid": 30, "late": 8, "guard": 5 },
+    { "mid": 24, "late": 14, "guard": 7, "brute": 1 }, { "mid": 42, "late": 6, "guard": 6, "brute": 2 }, { "mid": 26, "late": 8, "guard": 10, "sniper": 2, "brute": 2 }, { "mid": 48, "late": 16, "guard": 4, "brute": 3 }, { "mid": 40, "late": 14, "guard": 12, "sniper": 2, "brute": 4 }
   ],
   "growth": 1.15
 }

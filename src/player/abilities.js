@@ -13,29 +13,34 @@ export class Abilities {
     const g = this.game, d = this.def; if (this.cd > 0 || this.activeT > 0) { g.audio.play('deny'); return; }
     this.cd = d.cooldown; this.activeT = d.duration; g.audio.play('ability'); g.hud.toast(`${g.character}: “${d.line}”`, 'good'); this[d.ability](d);
   }
-  jacket(d) { const g = this.game; this.aura = g.fx.ring(g.player.pos, d.radius, d.duration, 0x88ccff, 'fill'); this.aura.g.children[1].material.opacity = 0.07; }
+  jacket(d) { const g = this.game, P = g.player; P.invulnT = Math.max(P.invulnT, d.invincible); g.fx.ring(P.pos, 8, 0.8, 0x88ccff, 'wave'); g.fx.puff(P.eye().addScaledVector(P.dir(), 1), 12, [0.6, 0.75, 0.9], 1, 0.3); }
+  /** Cold weapon stats while Nate's Jacket is on, otherwise null. */
+  get cold() { return (this.activeT > 0 && this.def?.cold) || null; }
+  chill(e) { const c = this.cold; if (!c) return; e.slow(c.slow, c.time); e.frost(c.time); if (Math.random() < 0.4) this.game.fx.puff(e.head(), 1, [0.6, 0.8, 1], 0.4, 0.3); }
   lucky(d) {
     const g = this.game, P = g.player; g.audio.play('coin'); g.profile.count('coinFlips');
     const heads = this.forceCoin ?? Math.random() < 0.5;
     this.jobs.push({ t: 0.7, fn: () => {
       if (!heads) { g.hud.title('TAILS', 'That one was on you.', 1.6); const n = P.hp * 0.25; P.hp = Math.max(1, P.hp - n); g.gfx.hurt = 1; g.audio.play('hurt'); P.shake(0.4); return; }
       g.hud.title('HEADS', 'Airstrike inbound.', 1.6);
-      const hit = g.enemies.filter((e) => e.hostile && e.isPig && !e.boss && dist2D(e.pos, P.pos) < d.radius);
-      hit.forEach((e, i) => this.jobs.push({ t: 0.5 + i * 0.12, fn: () => { if (e.dead) return; const p = e.pos.clone(); g.fx.tracer(p.clone().add(new THREE.Vector3(6, 45, 4)), p, 0xffcc88, 0.09, 0.3); g.fx.explosion(p, 5); g.audio.play('explosion', { pos: p, range: 110 }); P.shake(0.25); e.takeDamage(1e6, { weapon: 'airstrike' }); } }));
+      // Every hostile counts, infected included. This used to test isPig, so most coin flips hit nobody.
+      const hit = g.enemies.filter((e) => e.hostile && !e.boss && dist2D(e.pos, P.pos) < d.radius).sort((a, b) => dist2D(a.pos, P.pos) - dist2D(b.pos, P.pos));
+      if (!hit.length) { this.cd = 0; g.hud.toast('Nobody in range. The coin comes back'); return; }
+      hit.forEach((e, i) => this.jobs.push({ t: 0.5 + i * 0.06, fn: () => { if (e.dead) return; const p = e.pos.clone(); g.fx.tracer(p.clone().add(new THREE.Vector3(6, 45, 4)), p, 0xffcc88, 0.09, 0.3); g.fx.explosion(p, 5); if (i % 3 === 0) g.audio.play('explosion', { pos: p, range: 110 }); P.shake(0.2); e.takeDamage(1e6, { weapon: 'airstrike' }); } }));
     } });
   }
   joker() { this.game.weapons.setOverride('lmg'); }
   predator() { this.game.weapons.setOverride('hose'); }
   burp(d) {
     const g = this.game, P = g.player; g.audio.play('burp'); P.shake(0.7);
-    for (let i = 0; i < 3; i++) this.jobs.push({ t: i * 0.14, fn: () => g.fx.ring(P.pos, d.radius, 0.9, 0x9fe06a, 'wave') });
+    for (let i = 0; i < 3; i++) this.jobs.push({ t: i * 0.14, fn: () => g.fx.ring(P.pos, d.radius, 0.9, i % 2 ? 0xffdc2e : 0x4fc84a, 'wave') });
     g.fx.puff(P.eye().addScaledVector(P.dir(), 1), 14, [0.35, 0.45, 0.15], 2, 0.3);
     for (const e of g.enemies) if (e.hostile && dist2D(e.pos, P.pos) < d.radius) { e.setAlert(); e.stun(d.stun); }
   }
   ralph() { const g = this.game; g.audio.play('neigh'); g.player.crouched = false; g.player.mounted = true; g.weapons.setOverride('polo'); this.horse = horse(); g.gfx.scene.add(this.horse); this.hitCd = new Map(); }
   end() {
     const g = this.game; this.activeT = 0; if (g.weapons?.override) g.weapons.setOverride(null);
-    if (g.player?.mounted) g.player.mounted = false; if (this.horse) { disposeTree(this.horse); this.horse = null; } this.aura?.remove(); this.aura = null; if (g.gfx) g.gfx.cold = 0;
+    if (g.player?.mounted) g.player.mounted = false; if (this.horse) { disposeTree(this.horse); this.horse = null; } if (g.gfx) g.gfx.cold = 0;
   }
   update(dt) {
     const g = this.game, P = g.player, d = this.def; if (!d) return;
@@ -44,7 +49,7 @@ export class Abilities {
     if (g.controlsOn && !P.dead && g.input.pressed('ability') && !g.stage.def.noAbility) this.use();
     if (this.activeT <= 0) return;
     this.activeT -= dt;
-    if (this.aura) { this.aura.g.position.set(P.pos.x, P.pos.y + 0.06, P.pos.z); g.gfx.cold = Math.min(1, g.gfx.cold + dt * 3); for (const e of g.enemies) if (e.hostile && dist2D(e.pos, P.pos) < d.radius) { e.slow(d.slow, 0.25); if (Math.random() < dt * 3) g.fx.puff(e.head(), 1, [0.6, 0.75, 0.9], 0.5, 0.3); } }
+    if (this.cold) g.gfx.cold = Math.min(0.7, g.gfx.cold + dt * 3);
     if (this.horse) {
       const h = this.horse, s = P.speedNow; h.position.copy(P.pos); h.rotation.y = P.yaw + Math.PI; const t = this.game.gfx.time * (4 + s * 0.8); h.userData.legs.forEach((l, i) => { l.rotation.x = Math.sin(t + (i % 2 ? Math.PI : 0) + (i > 1 ? 1 : 0)) * Math.min(0.8, s * 0.08); });
       if (s > 4) for (const e of g.enemies) if (e.hostile && dist2D(e.pos, P.pos) < 1.7 + e.radius && !(this.hitCd.get(e) > g.gfx.time)) { this.hitCd.set(e, g.gfx.time + 0.8); e.takeDamage(d.trample, { weapon: 'ralph', stun: 1 }); g.hud.hitmarker(e.dead, false); g.audio.play('slam', { vol: 0.5 }); e.vel.set(-Math.sin(P.yaw) * 12 + rand(-3, 3), 0, -Math.cos(P.yaw) * 12 + rand(-3, 3)); g.fx.blood(e.head(), P.dir()); }

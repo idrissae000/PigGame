@@ -7,7 +7,7 @@
   "damage1": { "name": "Damage Potion 1", "short": "Dmg I", "color": "#ff8a7a", "kind": "damage", "value": 0.5, "time": 15, "level": 1, "cost": 1000, "mix": 400, "desc": "+50% damage for 15s" },
   "damage2": { "name": "Damage Potion 2", "short": "Dmg II", "color": "#ff5a4a", "kind": "damage", "value": 0.75, "time": 15, "level": 2, "cost": 1500, "mix": 600, "desc": "+75% damage for 15s" },
   "damage3": { "name": "Damage Potion 3", "short": "Dmg III", "color": "#e02a2a", "kind": "damage", "value": 1.0, "time": 15, "level": 3, "cost": 2000, "mix": 800, "desc": "+100% damage for 15s" },
-  "health1": { "name": "Health Potion 1", "short": "HP I", "color": "#f59ac0", "kind": "health", "value": 25, "time": 30, "level": 1, "cost": 1000, "mix": 400, "desc": "Full heal and a 25 point overshield for 30s" },
-  "health2": { "name": "Health Potion 2", "short": "HP II", "color": "#ee5fa0", "kind": "health", "value": 50, "time": 30, "level": 2, "cost": 1500, "mix": 600, "desc": "Full heal and a 50 point overshield for 30s" },
-  "health3": { "name": "Health Potion 3", "short": "HP III", "color": "#d82a80", "kind": "health", "value": 100, "time": 30, "level": 3, "cost": 2000, "mix": 800, "desc": "Full heal and a 100 point overshield for 30s" }
+  "health1": { "name": "Health Potion 1", "short": "HP I", "color": "#f59ac0", "kind": "health", "value": 125, "time": 30, "level": 1, "cost": 1000, "mix": 400, "desc": "Full heal and a 125 point overshield for 30s" },
+  "health2": { "name": "Health Potion 2", "short": "HP II", "color": "#ee5fa0", "kind": "health", "value": 250, "time": 30, "level": 2, "cost": 1500, "mix": 600, "desc": "Full heal and a 250 point overshield for 30s" },
+  "health3": { "name": "Health Potion 3", "short": "HP III", "color": "#d82a80", "kind": "health", "value": 500, "time": 30, "level": 3, "cost": 2000, "mix": 800, "desc": "Full heal and a 500 point overshield for 30s" }
 }

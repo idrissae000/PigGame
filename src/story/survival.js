@@ -31,7 +31,7 @@ export const survival = {
       g.hud.wave('WAVE ' + n); g.hud.title('WAVE ' + n, '', 1.6); g.audio.play('siren');
       let t = 0; const total = q.length;
       await s.until(() => {
-        const alive = s.hostiles().length; s.objective(`${alive + q.length} of ${total} remaining`);
+        const alive = s.hostiles().length; s.objective(`${alive + q.length} of ${total} remaining`); s.stragglers(q.length ? [] : s.hostiles());
         if (q.length && s.time > t && s.canSpawn(WAVES.maxAlive)) { t = s.time + WAVES.spawnGap; const far = SPAWNS.filter((p) => dist2D({ x: p[0], z: p[1] }, g.player.pos) > 18); const [x, z] = pick(far); s.spawn(q.pop(), x + Math.random() * 3 - 1.5, z + Math.random() * 3 - 1.5); }
         return !q.length && !alive;
       });

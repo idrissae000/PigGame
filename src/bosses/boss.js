@@ -23,7 +23,7 @@ export class Boss extends Enemy {
     if (this.def.phase2 && this.phase === 1 && this.hp - n <= 0 && !this.dead) { if (this.shifting) return false; this.shifting = true; this.hp = 1; this.invulnerable = true; this.act = null; this.game.hud.warn(''); this.telegraph?.remove(); this.onPhase?.(); return false; }
     return super.takeDamage(n, info);
   }
-  enterPhase2() { this.phase = 2; this.shifting = false; this.invulnerable = false; this.hp = this.maxHp = this.def.phase2.hp; this.display = this.def.phase2.name; this.actor.glow.setRGB(0.16, 0.02, 0.01); this.cool = 1; }
+  enterPhase2() { this.phase = 2; this.frostT = 0; this.shifting = false; this.invulnerable = false; this.hp = this.maxHp = this.def.phase2.hp; this.display = this.def.phase2.name; this.actor.glow.setRGB(0.16, 0.02, 0.01); this.cool = 1; }
   update(dt) { super.update(dt); if (!this.dead) this.game.hud.boss({ name: this.display, hp: this.hp, maxHp: this.maxHp }); }
 
   think(dt) {
@@ -100,7 +100,7 @@ export class Boss extends Enemy {
   }
   burp(dt, a, d, yaw, s) {
     const g = this.game, P = g.player; this.still(dt); this.turn(yaw, dt, 5); this.actor.pose = s.t < a.windup ? 'windup' : 'heave'; if (s.t < a.windup) { g.hud.warn(s.t > a.windup - 0.42 ? `PARRY NOW  [${g.input.label('block')}]` : 'BREAK LINE OF SIGHT'); if (!s.cue) { s.cue = 1; this.telegraph = g.fx.ring(this.pos, 10, a.windup, 0x9fe06a, 'fill'); } return false; }
-    if (!s.hit) { s.hit = true; g.hud.warn(''); g.audio.play('burp'); g.player.shake(0.6); for (let i = 0; i < 3; i++) g.fx.ring(this.pos, a.radius, 0.8 + i * 0.15, 0x9fe06a, 'wave'); if (this.los && d < a.radius && P.takeDamage(10, { from: this.pos, attacker: this, unblockable: true }) !== 'parried') { P.stunned = a.stun; g.hud.toast('Stunned', 'bad'); } } return s.t > a.windup + 0.4;
+    if (!s.hit) { s.hit = true; g.hud.warn(''); g.audio.play('burp'); g.player.shake(0.6); for (let i = 0; i < 3; i++) g.fx.ring(this.pos, a.radius, 0.8 + i * 0.15, 0x9fe06a, 'wave'); if (this.los && d < a.radius && P.invulnT <= 0 && P.takeDamage(30, { from: this.pos, attacker: this, unblockable: true }) !== 'parried') { P.stunned = a.stun; g.hud.toast('Stunned', 'bad'); } } return s.t > a.windup + 0.4;
   }
   ride(dt, a, d, yaw, s) {
     if (s.t < a.windup) { this.still(dt); this.turn(yaw, dt, 8); if (!s.cue) { s.cue = 1; this.game.audio.play('neigh', { pos: this.pos }); } return false; }

@@ -27,15 +27,23 @@ const assault = {
   build(s) { siegeGrounds(s); s.level.cyl('wood', -12, 0, -118, 0.05, 0.07, 1.75); },
   async run(s) {
     const g = s.game, p = g.profile, head = s.actor(CAST.johnpork, -12, -118, Math.PI, 'idle', 0); for (const b of ['uaL', 'uaR', 'thL', 'thR']) head.bones[b].visible = false; s.level.owned.push(head.bones.torso.geometry = new THREE.BufferGeometry()); head.pose = 'x';
-    const T = (t, x, z, o) => s.spawn(t, x, z, { tag: 'gate', ...o }); allies(s, -12, -149); const have = g.allies.length;
+    // Progress through the assault, so dying in the yard restarts the yard and not the whole thing.
+    const INFECTED = ['mid', 'mid', 'mid', 'late'], tower = { stationary: true, y: 6.2 }; if (!p.run.at) p.setFlag('assault', 0); const from = p.flags.assault || 0;
+    allies(s, -12, -149); const have = g.allies.length;
     if (!p.run.at) {
       s.objective('Reach Fahad’s base'); await s.until(() => g.player.pos.z > -127); await s.cutscene(S.stake); g.player.spawn(-12, -121, Math.PI); g.checkpoint(-10, -122, Math.PI);
     }
-    s.objective('Break through the gate'); g.seq.bark(s, have ? S.arrivalAllies : S.arrivalAlone).catch(() => {}); s.wait(7).then(() => g.propaganda.scripted(s, 'ch3')).catch(() => {}); g.audio.ambient({ rain: 0.5, drone: 0.8, tension: 0.7 });
-    T('guard', -16, -92); T('guard', -8, -92); T('guard', -12, -88); T('sniper', 8, -78, { stationary: true, y: 6.2 }); T('mid', -20, -100); T('mid', -4, -100); const m = s.marker(-12, -84, 'Gate'); await s.until(() => s.hostiles('gate').length <= 2);
-    for (const [t, x, z] of [['guard', -14, -74], ['guard', -6, -70], ['brute', -12, -72], ['guard', -24, -78]]) T(t, x, z); await s.until(() => g.player.pos.z > -86 && s.hostiles('gate').length <= 2); s.unmark(m); g.checkpoint(-12, -81, Math.PI);
-    s.objective('Clear the yard'); g.pickups.drop('ammo', { x: -12, z: -78 }, 0.35); for (const [t, x, z] of [['guard', 2, -56], ['guard', -28, -56], ['brute', -12, -50], ['late', -30, -66], ['late', 6, -70], ['guard', -18, -50], ['sniper', -32, -48, { stationary: true, y: 6.2 }]]) { T(t, x, z, ...(t === 'sniper' ? [{ stationary: true, y: 6.2 }] : [])); await s.wait(0.5); } await s.until(() => s.hostiles('gate').length <= 1);
-    for (const [t, x, z] of [['brute', -12, -48], ['guard', -8, -48], ['guard', -16, -48], ['guard', -30, -76], ['brute', 6, -52]]) T(t, x, z); await s.cleared('gate');
+    s.wait(7).then(() => g.propaganda.scripted(s, 'ch3')).catch(() => {}); g.audio.ambient({ rain: 0.5, drone: 0.8, tension: 0.7 });
+    if (from < 1) {
+      g.seq.bark(s, have ? S.arrivalAllies : S.arrivalAlone).catch(() => {});
+      await s.clearArea('Break through the gate', 'gate', [['guard', -16, -92], ['guard', -8, -92], ['guard', -12, -88], ['sniper', 8, -78, tower], ...s.scatter(INFECTED, 11, -12, -98, 11), ['guard', -14, -74], ['guard', -6, -70], ['brute', -12, -72], ...s.scatter(INFECTED, 6, -12, -70, 9)]);
+      s.objective('Go through the gate'); await s.reach(-12, -81, 4, 'Gate'); p.setFlag('assault', 1); g.checkpoint(-12, -81, Math.PI);
+    }
+    if (from < 2) {
+      g.pickups.drop('ammo', { x: -12, z: -78 }, 0.35);
+      await s.clearArea('Clear the yard', 'yard', [['guard', 2, -56], ['guard', -28, -56], ['brute', -12, -50], ...s.scatter(INFECTED, 8, -12, -58, 16), ['guard', -18, -50], ['sniper', -32, -48, tower], ['late', -30, -66], ['late', 6, -70], ...s.scatter(INFECTED, 7, -12, -54, 14), ['brute', -12, -48], ['guard', -8, -48], ['guard', -16, -48]]);
+      g.audio.play('level'); g.hud.title('YARD CLEAR', '', 2); p.setFlag('assault', 2); g.checkpoint(-12, -55, Math.PI);
+    }
     p.setFlag('minis', p.friendsWith('lost')); s.objective('Get to the building'); await s.reach(-12, -47, 3.5, 'Building'); return p.flags.minis.length ? 'c3_lost' : 'c3_fahad';
   },
 };

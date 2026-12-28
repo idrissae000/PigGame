@@ -34,13 +34,24 @@
 
 ### Assumptions where the brief was silent
 - Added a jump, a starter pistol, knife/shiv and carbine, 1.5x headshots and slow health regeneration.
-- Level thresholds are 350 and 1,000 XP. An ammo refill costs 250 bacon. Ability cooldowns are my values.
+- Level thresholds are 350 and 1,000 XP. An ammo refill costs 250 bacon. Ability cooldowns were my values, since halved.
 - After the friends' ping there is a 10-minute rescue clock. Curing a friend costs one Level 2 Cure (one is given free). The last unsacrificed friend cannot be cured, because the story needs a sacrifice.
 - Someone playing as Saad, Abdullah or Burger has only two friends to find, so they cannot earn Savior or buy The Blade of Zelda in that run.
 - Lore Hunter counts the 12 posters and 3 story broadcasts, not the random PA lines.
-- Fahad: Belly Slam does 70 damage, 110 in phase 2, and only a parry stops it. Boss windups and attack frequency are my values.
+- Fahad: Belly Slam does 180 damage, 280 in phase 2 (of 1000 health), and only a parry stops it. Boss windups and attack frequency are my values.
 - Brutes are melee with a charge. Hard mode adds 28% enemy damage.
 - Ctrl is crouch, so Ctrl+W can close the tab: the game asks before leaving, and C also crouches.
+
+### Balance and features pass (2026-12-28, overrides the brief)
+- Player health is 1000. Armor, overshield potions and regeneration were scaled to match; old saves are migrated (save `v: 2`). Enemy damage is lower outright. Boss numbers went up, but take a smaller share of health than before.
+- Living enemies are capped at 72 (`LIMITS.hostiles`). Only the nearest 24 get a full model; the rest are drawn in one instanced call by `src/enemies/crowd.js` but still think, move and take damage. Do not raise `enemiesDrawn` without checking GPU load.
+- Kill-all objectives use `s.clearArea()`: fixed total, on-screen countdown, last five marked, stuck enemies moved within reach. Use it instead of a bare `cleared()`. The assault saves progress per area (`flags.assault`). The chapter 1 plaza is still a scripted loss, now with a timer.
+- Ability cooldowns halved. Nate's Jacket: 10 s invincible, 15 s ice weapons (1.5x damage, slow). Lucky Bastard hits every hostile except bosses, and refunds the flip if nobody is in range.
+- Hand of Doom needs no kills: left click punches, hold right click for the blast.
+- V switches first / third person (`src/player/body.js`, `Player.chaseCamera`). Shots go where the crosshair points.
+- Respawning gives 3 s of invulnerability (`player.invulnT`).
+- Cutscene camera: `orbit`, `fovTo`, `hold`, `stand`, and automatic cuts between angles on the speaker (`src/cutscenes/angles.js`).
+- 16 more easter eggs are data in `src/story/eggs.json`.
 
 ### Not done
 - Phase 8 (multiplayer) is not started. The brief makes it a separate phase.

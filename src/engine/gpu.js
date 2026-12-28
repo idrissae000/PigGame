@@ -5,8 +5,9 @@
 /** Hard ceilings on things that exist or are drawn at once. */
 export const LIMITS = {
   fps: 60, menuFps: 30, pausedFps: 10,
-  hostiles: 30,      // repeating spawners stop here
-  enemiesDrawn: 24,  // nearest living enemies that get rendered
+  hostiles: 72,      // repeating spawners stop here. This costs CPU, not GPU
+  enemiesDrawn: 24,  // nearest living enemies drawn as full models. This is the expensive one
+  crowd: 128,        // the rest are drawn by enemies/crowd.js in a single draw call
   corpses: 12, projectiles: 48, pickups: 40, rings: 12,
 };
 

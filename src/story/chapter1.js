@@ -28,29 +28,30 @@ const street = {
     body(s, CAST.civilian, 6.5, 47, 1); body(s, { ...CAST.civilian, shirt: '#2c3a5a', cap: '#1c2438' }, -1.2, 44.6, 2.2); body(s, { ...CAST.civilian, shirt: '#46523a', hat: '#46523a' }, 6.2, 18.6, 0.4); body(s, { ...CAST.civilian, shirt: '#46523a', hat: '#46523a' }, -2.6, 15.6, 4);
   },
   async run(s) {
-    const g = s.game, I = g.input, bark = (k) => g.seq.bark(s, S[k]).catch(() => {});
+    const g = s.game, I = g.input, T = { tag: 'step' }, bark = (k) => g.seq.bark(s, S[k]).catch(() => {});
+    // The far end of the street is already lost. They shamble about until something draws them in.
+    s.horde(['mid', 'mid', 'mid', 'late'], 26, 0, -48, 22, { unaware: true, wander: true });
     if (!g.profile.run.at) {
       g.hud.title('CHAPTER ONE', 'Outbreak', 4); s.objective(`Move with ${['forward', 'left', 'back', 'right'].map((k) => I.label(k)).join(' ')}. Reach the police car.`); bark('arrive');
       await s.waitInteract({ x: -1.2, z: 44.6, y: 0.4, r: 2.6, label: 'Take the pistol', markerLabel: 'Police car' });
       g.weapons.add('sidearm'); g.audio.play('ammo'); bark('cop');
       s.objective(`${I.label('fire')} to shoot, ${I.label('ads')} to aim, ${I.label('reload')} to reload`);
-      await s.wait(1.6); s.spawn('mid', 3, 24); await s.wait(2.2); s.spawn('mid', -3, 22); bark('firstContact'); await s.cleared();
+      await s.wait(1.6); s.spawn('mid', 3, 24, T); await s.wait(2.2); s.spawn('mid', -3, 22, T); bark('firstContact'); await s.cleared('step');
       s.objective(`Hold ${I.label('block')} to block. Tap it just before a hit lands to parry.`);
-      s.spawn('mid', 0, 26); s.spawn('mid', 6, 22); await s.cleared();
+      for (const [x, z] of [[0, 26], [6, 22], [-6, 21]]) s.spawn('mid', x, z, T); await s.cleared('step');
       const sick = s.spawn('early', 9.4, 30, { yaw: -1.5 }); s.objective(`Push forward. ${I.label('sprint')} to sprint, ${I.label('crouch')} to crouch.`); await s.reach(0, 18, 7, 'Checkpoint'); void sick;
       g.checkpoint(0, 24);
     } else { g.weapons.add('sidearm'); }
     bark('rifle'); s.objective('Search the army checkpoint'); await s.waitInteract({ x: 8.4, z: 14.6, y: 1.1, r: 2.8, label: 'Take the BD-49', markerLabel: 'Weapon crate' }); g.weapons.add('bd49'); g.audio.play('ammo');
     g.propaganda.scripted(s, 'ch1').catch(() => {});
-    s.objective('Hold the checkpoint');
-    for (const [t, x, z] of [['mid', 0, -8], ['mid', -5, -6], ['mid', 5, -4], ['late', 0, -12], ['mid', -8, 34], ['mid', 8, 36]]) { s.spawn(t, x, z); await s.wait(0.9); } await s.cleared();
-    s.objective(`Get to the plaza. ${I.label('ability')} uses your ability.`); for (const [t, x, z] of [['mid', 3, -24], ['late', -5, -28], ['mid', 7, -30]]) s.spawn(t, x, z);
+    await s.clearArea('Hold the checkpoint', 'step', [['mid', 0, -8], ['mid', -5, -6], ['mid', 5, -4], ['late', 0, -12], ['mid', -8, 34], ['mid', 8, 36], ['mid', 0, -10], ['mid', -6, -14], ['mid', 6, -12], ['late', 4, -16], ['mid', 0, 38], ['mid', -4, -8], ['mid', 4, -8], ['late', -6, -12]], { cap: 9 });
+    s.objective(`Get to the plaza. ${I.label('ability')} uses your ability.`); for (const [t, x, z] of [['mid', 3, -24], ['late', -5, -28], ['mid', 7, -30], ['mid', -7, -26], ['mid', 0, -32], ['late', 5, -34], ['mid', -3, -36]]) s.spawn(t, x, z);
     await s.reach(0, -46, 7, 'Plaza');
     // Scripted loss: cannot die, cannot win.
-    const P = g.player; P.minHp = 1; P.noRegen = true; s.objective('Survive'); bark('plaza'); g.audio.ambient({ wind: 0.6, drone: 1, tension: 1 });
+    const P = g.player; P.minHp = 1; P.noRegen = true; bark('plaza'); g.audio.ambient({ wind: 0.6, drone: 1, tension: 1 });
     let next = 0; const end = s.time + 55, pts = [[-10, -30], [10, -30], [-11, -66], [11, -66], [0, -69], [-11, -48], [11, -44]];
-    await s.until(() => { if (s.time > next && s.canSpawn(15)) { next = s.time + 0.8; const [x, z] = pick(pts.filter((p) => dist2D({ x: p[0], z: p[1] }, P.pos) > 8)); s.spawn(pick(['mid', 'mid', 'mid', 'late', 'late']), x, z, { speedMul: 1.25 }); } if (s.time > end) P.hp = Math.max(1, P.hp - 0.8); return P.hp <= 1; });
-    s.objective(''); g.enemies.forEach((e) => { e.actor.root.visible = false; });
+    await s.until(() => { s.objective(s.time < end ? `Survive. ${Math.ceil(end - s.time)}s` : 'There are too many of them'); if (s.time > next && s.canSpawn(40)) { next = s.time + 0.4; const [x, z] = pick(pts.filter((p) => dist2D({ x: p[0], z: p[1] }, P.pos) > 8)); s.spawn(pick(['mid', 'mid', 'mid', 'late', 'late']), x, z, { speedMul: 1.25 }); } if (s.time > end) P.hp = Math.max(1, P.hp - P.maxHp / 250); return P.hp <= 1; });
+    s.objective(''); g.enemies.forEach((e) => { e.actor.root.visible = e.lod = false; });
     [[0.4, -47.2, 'zombie'], [-1.6, -47.6, 'zombie'], [2, -48, 'zombie'], [-3, -49, 'zombie'], [0.6, -50, 'zombie']].forEach(([x, z, p], i) => s.actor(g.menuModels[i % 3 === 2 ? 'late' : 'mid'], x, z, 0, p));
     g.hud.pa(null); await s.cutscene(S.overrun); return 'c1_bunker';
   },
@@ -85,7 +86,7 @@ const bunker = {
     s.trevorLight = new PointLight('#ffd0a0', 3, 4); s.trevorLight.position.set(-3.6, 1.9, 3.1); s.group.add(s.trevorLight);
     await s.cutscene(S.wake, A);
     g.player.spawn(-1.6, -0.2, 0); g.player.lookAt(1, 0.95, -3.65); s.objective('Drink the cure'); await s.waitInteract({ x: 1, z: -3.65, y: 0.95, r: 2.6, label: 'Drink the cure', marker: true });
-    g.audio.play('drink'); v.visible = false; g.fx.burst(g.player.eye().addScaledVector(g.player.dir(), 0.7), 14, { speed: 0.7, g: -1, color: [0.4, 2, 0.9], life: 1, size: 0.05 }); g.player.hp = 200; await g.seq.bark(s, S.cured);
+    g.audio.play('drink'); v.visible = false; g.fx.burst(g.player.eye().addScaledVector(g.player.dir(), 0.7), 14, { speed: 0.7, g: -1, color: [0.4, 2, 0.9], life: 1, size: 0.05 }); g.player.hp = g.player.maxHp; await g.seq.bark(s, S.cured);
     // Easter egg 9: a second cure, left where only someone looking would find it.
     if (!p.flags.secondCure) { const q = glowVial(s, 5.72, 0.14, 4.18, '#3dff9a'); s.interact({ x: 5.6, y: 0.2, z: 4.1, r: 2.1, once: true, label: 'Take the hidden cure', use: () => { q.visible = false; p.setFlag('secondCure'); p.addItem('cure1'); g.hud.toast('Level 1 Cure. The label says “for the next one.”', 'good'); } }); }
     s.objective('Look around, then talk to Trevor'); await s.waitInteract({ x: 1, z: -2.9, y: 1.4, r: 2.6, label: 'Talk to Trevor', markerLabel: 'Trevor' }); s.trevor.root.position.set(0.6, 0, -1.4); s.trevor.root.rotation.y = -0.7;

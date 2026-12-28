@@ -11,5 +11,7 @@
   "trevor": { "name": "What Happened to Trevor?", "desc": "Find the hidden clue about Trevor's fate", "hidden": true },
   "lore_hunter": { "name": "Lore Hunter", "desc": "Find all propaganda posters and broadcasts in one playthrough" },
   "max_level": { "name": "Max Level", "desc": "Reach Level 3" },
+  "piglets": { "name": "This Little Piggy", "desc": "Squeeze all five hidden rubber pigs", "hidden": true },
+  "rooting": { "name": "Rooting Around", "desc": "Find every secret", "hidden": true },
   "big_spender": { "name": "Big Spender", "desc": "Spend 20,000 bacon" }
 }

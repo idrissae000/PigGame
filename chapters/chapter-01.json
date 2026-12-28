@@ -13,12 +13,13 @@
       { "sfx": "slam" }, { "shake": 1 },
       { "shot": { "from": [0, 1.5, -44], "to": [0.5, 0.28, -43.4], "look": [0, 1.4, -48], "lookTo": [0.4, 1.7, -48], "dur": 0.9, "fov": 70, "roll": 0.35 } },
       { "wait": 1.0 }, { "sfx": "heart" }, { "wait": 0.9 }, { "sfx": "grunt" }, { "wait": 0.8 }, { "sfx": "heart" },
+      { "stand": { "at": [0.5, -43.4], "face": [0.5, -50], "pose": "dead" } }, { "shot": { "from": [2.4, 1.1, -41.4], "to": [1.4, 5.4, -40.4], "look": [0.3, 0.6, -45.4], "lookTo": [0.2, 0.4, -47], "dur": 4.5, "fov": 50 } }, { "wait": 2.4 },
       { "fade": "out", "dur": 0.9 }, { "sfx": "sniper" }, { "wait": 0.5 }, { "sfx": "sniper" }, { "wait": 0.8 },
       { "who": "???", "say": "Not this one. Not today." }, { "wait": 0.8 }
     ],
     "wake": [
       { "blink": "closed" }, { "fade": "in", "dur": 0.1 },
-      { "shot": { "from": [-4.55, 0.86, 3.3], "look": [-3.75, 1.72, 2.4], "dur": 1, "fov": 62, "shake": 1.2, "roll": 0.12 } },
+      { "shot": { "from": [-4.55, 0.86, 3.3], "look": [-3.75, 1.72, 2.4], "dur": 1, "fov": 62, "shake": 1.2, "roll": 0.12, "hold": true } },
       { "who": "???", "say": "Wake up." }, { "sfx": "slap" }, { "shake": 0.8 }, { "wait": 0.6 }, { "blink": "wake" },
       { "sfx": "slap" }, { "shake": 0.8 }, { "who": "???", "say": "Come on. Up. Look at me. How many fingers?" }, { "sfx": "slap" }, { "shake": 1 }, { "wait": 0.7 },
       { "who": "player", "say": "Stop hitting me." }, { "pose": { "actor": "trevor", "pose": "idle" } },
@@ -68,12 +69,13 @@
     ],
     "goOut": [ { "who": "player", "say": "If I go out there, maybe they leave you alone." }, { "who": "Trevor", "say": "They won't. But that's a decent thing to say." } ],
     "outside": [
+      { "stand": { "at": [13.4, 0], "face": [22, 0] } }, { "shot": { "from": [27.5, 5.2, 5.5], "to": [24.6, 2.7, 3.6], "look": [15, 1.2, 0], "dur": 5.5, "fov": 48 } }, { "wait": 3.6 }, { "stand": null },
       { "shot": { "from": [12.6, 1.62, 0], "look": [22, 2, 0], "to": [14.2, 1.62, 0], "dur": 7, "fov": 60 } },
       { "who": "Fahad", "say": "One. I was told there were two of you." },
       { "who": "player", "say": "It's just me." },
       { "shot": { "from": [18.4, 1.35, 1.6], "look": [22, 2.1, 0], "to": [18.8, 1.3, 1.2], "dur": 6, "fov": 40 } },
       { "who": "Fahad", "say": "How noble. How stupid. Search it." },
-      { "shot": { "from": [14.2, 1.62, 0], "look": [22, 2, 0], "dur": 1, "fov": 60 } }, { "wait": 0.7 },
+      { "shot": { "from": [14.2, 1.62, 0], "look": [22, 2, 0], "dur": 1, "fov": 60, "hold": true } }, { "wait": 0.7 },
       { "sfx": "thump" }, { "shake": 1 }, { "shot": { "from": [14.2, 1.5, 0], "to": [14.6, 0.25, 0.3], "look": [22, 2, 0], "lookTo": [20, 1.4, 1], "dur": 0.7, "fov": 62, "roll": 0.5 } }, { "wait": 0.8 },
       { "fade": "out", "dur": 1.2 }, { "wait": 1 }
     ],

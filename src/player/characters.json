@@ -1,14 +1,14 @@
 {
-  "Obi": { "ability": "jacket", "name": "Nate's Jacket", "desc": "A 30m cold front follows you. Enemies inside move and attack 75% slower.", "cooldown": 120, "duration": 12, "radius": 30, "slow": 0.25, "line": "Jacket's on. Everybody chill.",
+  "Obi": { "ability": "jacket", "name": "Nate's Jacket", "desc": "10 seconds of full invincibility. Your weapons freeze for 15 seconds: 50% more damage, and every hit slows the target.", "cooldown": 60, "duration": 15, "invincible": 10, "cold": { "damage": 1.5, "slow": 0.4, "time": 3 }, "line": "Jacket's on. Everybody chill.",
     "model": { "skin": "#7a4e36", "shirt": "#2f5a78", "pants": "#23272f", "hair": "#120d0a" } },
-  "Abdul": { "ability": "lucky", "name": "Lucky Bastard", "desc": "Flip a coin. Heads: airstrike every Pig within 50m, bosses excepted. Tails: lose 25% of your current HP.", "cooldown": 90, "duration": 0, "radius": 50, "line": "Heads I win.",
+  "Abdul": { "ability": "lucky", "name": "Lucky Bastard", "desc": "Flip a coin. Heads: airstrike every enemy within 50m, bosses excepted. Tails: lose 25% of your current HP.", "cooldown": 45, "duration": 0, "radius": 50, "line": "Heads I win.",
     "model": { "skin": "#b07d58", "shirt": "#7a6a2c", "pants": "#2e2a22", "hair": "#17100b", "beard": "#17100b" } },
-  "Hamzah": { "ability": "joker", "name": "You're a Joke Dawg", "desc": "Become the Joker. LMG, unlimited ammo, 60 seconds.", "cooldown": 210, "duration": 60, "line": "You're a joke, dawg.",
+  "Hamzah": { "ability": "joker", "name": "You're a Joke Dawg", "desc": "Become the Joker. LMG, unlimited ammo, 60 seconds.", "cooldown": 105, "duration": 60, "line": "You're a joke, dawg.",
     "model": { "skin": "#ab7a57", "shirt": "#4a2a66", "pants": "#26222c", "hair": "#120d0a" } },
-  "Saad": { "ability": "predator", "name": "The Predator", "desc": "The Ginger Hose: 20 rounds, 1,000 damage each. Kills explode for 50% damage within 3m.", "cooldown": 180, "duration": 40, "line": "Hold still.",
+  "Saad": { "ability": "predator", "name": "The Predator", "desc": "The Ginger Hose: 20 rounds, 1,000 damage each. Kills explode for 50% damage within 3m.", "cooldown": 90, "duration": 40, "line": "Hold still.",
     "model": { "skin": "#c08c66", "shirt": "#8a3f1c", "pants": "#2a2622", "hair": "#a34a1c", "beard": "#a34a1c" } },
-  "Abdullah": { "ability": "burp", "name": "The Wolf's Breath", "desc": "A supersonic burp. Stuns every enemy within 50m.", "cooldown": 100, "duration": 0, "radius": 50, "stun": 6, "line": "Excuse me.",
+  "Abdullah": { "ability": "burp", "name": "The Wolf's Breath", "desc": "A supersonic burp. Stuns every enemy within 50m.", "cooldown": 50, "duration": 0, "radius": 50, "stun": 6, "line": "Excuse me.", "ui": ["#4fc84a", "#ffdc2e"],
     "model": { "skin": "#b58560", "shirt": "#2f5f43", "pants": "#22282a", "hair": "#17100b", "bulk": 1.2 } },
-  "Burger": { "ability": "ralph", "name": "Ralph", "desc": "Summon a horse for 30 seconds. Trample enemies and swing a polo club from the saddle.", "cooldown": 150, "duration": 30, "trample": 600, "line": "Ralph! Here, boy!",
+  "Burger": { "ability": "ralph", "name": "Ralph", "desc": "Summon a horse for 30 seconds. Trample enemies and swing a polo club from the saddle.", "cooldown": 75, "duration": 30, "trample": 600, "line": "Ralph! Here, boy!",
     "model": { "skin": "#cf9f7c", "shirt": "#a8322a", "pants": "#3a3026", "hair": "#3a2416", "bulk": 1.35 } }
 }

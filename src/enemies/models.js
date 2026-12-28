@@ -52,6 +52,9 @@ function buildParts(s) {
   if (s.gun === 'sniper') held.push(box(W, 0, -0.3, 0.1, 0.05, 0.08, 0.6), cyl(G, 0, -0.28, 0.7, 0.014, 0.016, 0.75, Math.PI / 2), cyl(G, 0, -0.21, 0.12, 0.025, 0.025, 0.24, Math.PI / 2));
   if (s.gun === 'cleaver') held.push(cyl(W, 0, -0.28, 0.06, 0.02, 0.02, 0.2, Math.PI / 2), box('#8b9196', 0, -0.28, 0.36, 0.02, 0.2, 0.42), box('#5a1515', 0, -0.36, 0.38, 0.022, 0.04, 0.38));
   if (s.gun === 'bat') held.push(cyl(W, 0, -0.28, 0.35, 0.045, 0.022, 0.75, Math.PI / 2));
+  if (s.gun === 'pistol') held.push(box(G, 0, -0.29, 0.12, 0.04, 0.06, 0.22), box(G, 0, -0.35, 0.05, 0.035, 0.1, 0.05));
+  if (s.gun === 'shiv') held.push(cyl(W, 0, -0.28, 0.06, 0.018, 0.018, 0.12, Math.PI / 2), box('#9aa0a4', 0, -0.28, 0.22, 0.012, 0.035, 0.2));
+  if (s.gun === 'sword') held.push(cyl('#2f3f9a', 0, -0.28, 0.04, 0.018, 0.018, 0.18, Math.PI / 2), box('#2f3f9a', 0, -0.28, 0.14, 0.2, 0.035, 0.04), box('#c9d6e6', 0, -0.28, 0.52, 0.055, 0.012, 0.72));
   if (s.gun === 'hose') held.push(cyl('#c4571c', 0, -0.28, 0.25, 0.07, 0.06, 0.7, Math.PI / 2), cyl('#d8a13a', 0, -0.28, 0.63, 0.09, 0.06, 0.1, Math.PI / 2));
   P.faR.push(...held.map((q) => q.translate(0, 0.28, 0).rotateX(Math.PI / 2).translate(0, -0.28, 0)));
   return P;
@@ -68,6 +71,8 @@ const POSES = {
   walk: (t, v) => { const s = Math.sin(t), a = Math.min(0.85, 0.35 + v * 0.09); return { torso: [0.08 + v * 0.02, s * 0.08, 0], thL: [-s * a, 0, 0], thR: [s * a, 0, 0], shL: [Math.max(0, Math.cos(t)) * a * 1.3, 0, 0], shR: [Math.max(0, -Math.cos(t)) * a * 1.3, 0, 0], uaL: [s * a * 0.8, 0, 0.12], uaR: [-s * a * 0.8, 0, -0.12], faL: [-0.5, 0, 0], faR: [-0.5, 0, 0], y: Math.abs(Math.cos(t)) * 0.04 }; },
   zombie: (t, v) => { const w = POSES.walk(t, v), s = Math.sin(t); return { ...w, torso: [0.28, s * 0.15, s * 0.08], uaL: [-1.2 + s * 0.15, 0, 0.1], uaR: [-1.35 - s * 0.15, 0, -0.1], faL: [-0.35, 0, 0], faR: [-0.25, 0, 0], head: [-0.15, 0, s * 0.12] }; },
   aim: (t, v) => ({ ...(v > 0.3 ? POSES.walk(t, v) : {}), torso: [0.08, 0.35, 0], uaR: [-1.0, 0.1, -0.1], faR: [-0.5, 0, 0], uaL: [-1.15, -0.55, 0.15], faL: [-0.7, 0, 0], head: [0, -0.35, 0] }),
+  crouch: (t, v) => { const w = POSES.walk(t, v * 0.5), m = v > 0.3 ? 1 : 0; return { torso: [0.45, 0.3, 0], head: [-0.35, -0.3, 0], uaR: [-1.2, 0.1, -0.1], faR: [-0.5, 0, 0], uaL: [-1.35, -0.55, 0.15], faL: [-0.7, 0, 0], thL: [-0.95 + w.thL[0] * m * 0.6, 0, 0.1], thR: [-0.95 + w.thR[0] * m * 0.6, 0, -0.1], shL: [1.5, 0, 0], shR: [1.5, 0, 0], y: -0.3 }; },
+  guard: () => ({ torso: [0.12, 0.2, 0], uaL: [-1.5, -0.5, 0], uaR: [-1.5, 0.5, 0], faL: [-1.3, 0, 0], faR: [-1.3, 0, 0], thL: [-0.25, 0, 0], shL: [0.3, 0, 0] }),
   windup: () => ({ torso: [-0.18, 0.45, 0], uaR: [-2.7, 0, -0.3], faR: [-0.7, 0, 0], uaL: [-0.6, 0, 0.3], faL: [-0.8, 0, 0], thL: [-0.35, 0, 0], shL: [0.4, 0, 0] }),
   strike: () => ({ torso: [0.45, -0.5, 0], uaR: [-0.7, 0, 0.3], faR: [-0.1, 0, 0], uaL: [0.4, 0, 0.3], thR: [-0.4, 0, 0], shR: [0.4, 0, 0] }),
   slamup: () => ({ torso: [-0.35, 0, 0], uaL: [-2.8, 0, 0.5], uaR: [-2.8, 0, -0.5], head: [-0.2, 0, 0], thL: [-0.6, 0, 0], thR: [-0.6, 0, 0], shL: [1, 0, 0], shR: [1, 0, 0] }),
@@ -120,7 +125,7 @@ export class Actor {
   update(dt) {
     this.t += dt; this.phase += dt * (3 + this.speed * 1.9) * (this.speed > 0.05 ? 1 : 0);
     const moving = this.speed > 0.15, fn = this.pose === 'idle' && moving ? POSES.walk : POSES[this.pose] || POSES.idle;
-    const p = fn(['walk', 'zombie', 'aim'].includes(this.pose) || (this.pose === 'idle' && moving) ? this.phase : this.t, this.speed);
+    const p = fn(['walk', 'zombie', 'aim', 'crouch'].includes(this.pose) || (this.pose === 'idle' && moving) ? this.phase : this.t, this.speed);
     const k = this.blend;
     for (const b of BONES) { const r = this.bones[b].rotation, q = p[b] || Z; r.x = damp(r.x, q[0], k, dt); r.y = damp(r.y, q[1], k, dt); r.z = damp(r.z, q[2], k, dt); }
     this.y = damp(this.y, p.y || 0, k * 0.8, dt); this.pitch = damp(this.pitch, p.pitch || 0, k * 0.7, dt);

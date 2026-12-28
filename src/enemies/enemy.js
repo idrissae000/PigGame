@@ -7,7 +7,7 @@ export const ENEMIES = DATA;
 
 /** Every hostile (and curable) body in the world. Bosses extend this. */
 export class Enemy {
-  /** opts: { unaware, patrol:[{x,z}], stationary, y, yaw, model, hp, tag, lootable } */
+  /** opts: { unaware, wander (shamble about until it notices you), patrol:[{x,z}], stationary, y, yaw, model, hp, tag, lootable } */
   constructor(game, type, x, z, opts = {}) {
     const d = this.def = DATA[type] || opts.def;
     this.game = game; this.type = type; this.opts = opts;
@@ -61,12 +61,14 @@ export class Enemy {
   }
   stun(t) { this.stunT = Math.max(this.stunT, this.boss ? t * 0.35 : t); if (this.state !== 'chase') { this.cancelAttack(); } }
   slow(mul, t) { this.slowMul = Math.min(this.slowT > 0 ? this.slowMul : 1, mul); this.slowT = Math.max(this.slowT, t); }
+  /** Icy tint for as long as cold weapons slow this enemy. */
+  frost(t) { if (!(this.frostT > 0)) this.warm = this.actor.glow.clone(); this.frostT = t; this.actor.glow.setRGB(0.02, 0.14, 0.34); }
   burn(dps, t) { this.burnDps = dps; this.burnT = t; }
   cancelAttack() { this.releaseToken(); this.glint = false; this.state = 'chase'; this.cool = Math.max(this.cool, 0.4); }
   releaseToken() { if (this.token) { this.token = false; this.game.shooters--; } }
 
   die(info = {}) {
-    this.dead = true; this.hp = 0; this.releaseToken();
+    this.dead = true; this.hp = 0; this.releaseToken(); this.lod = false; this.actor.root.visible = true;
     this.actor.pose = 'dead'; this.actor.blend = 9;
     this.corpseT = this.opts.lootable ? 9999 : 14;
     this.game.audio.play(this.isPig ? 'squeal' : 'grunt', { pos: this.pos });
@@ -86,15 +88,17 @@ export class Enemy {
   setAlert(chain = false) {
     if (this.alert || this.dead || this.def.passive) return;
     this.alert = true; this.awareness = 1; this.investigate = null; this.cool = Math.max(this.cool, 0.5);
-    this.game.audio.play('alert', { pos: this.pos });
+    if (chain || !this.opts.wander) this.game.audio.play('alert', { pos: this.pos });
     this.game.onAlert(this);
-    if (chain) for (const e of this.game.enemies) if (e !== this && !e.alert && dist2D(e.pos, this.pos) < 16) e.setAlert(false);
+    if (chain) for (const e of this.game.enemies) if (e !== this && !e.alert && !e.opts.wander === !this.opts.wander && dist2D(e.pos, this.pos) < 16) e.setAlert(false); // shamblers and soldiers do not raise each other
   }
   hear(pos, loud) {
     if (this.alert || this.dead || this.def.passive) return;
     if (loud === 'gunshot' && dist2D(pos, this.pos) < 18) { this.setAlert(true); return; }
     this.awareness = Math.max(this.awareness, 0.4);
-    this.investigate = { x: pos.x, z: pos.z, t: rand(4, 6) }; this.pathT = 0;
+    // Automatic fire calls this many times a second for a whole crowd, so only plan a new path when the noise has moved.
+    if (!this.investigate || dist2D(this.investigate, pos) > 4) this.pathT = rand(0.5);
+    this.investigate = { x: pos.x, z: pos.z, t: rand(4, 6) };
   }
   perceive(dt) {
     const p = this.game.player; if (p.dead) return;
@@ -141,8 +145,9 @@ export class Enemy {
   update(dt) {
     if (this.dead || this.cured) { this.corpseT -= dt; this.actor.update(dt); if (this.corpseT < 1.5 && this.dead) this.actor.root.position.y -= dt * 0.4; return; }
     // Distant, unaware enemies sleep.
-    if (!this.alert || this.def.passive) { const far = dist2D(this.pos, this.game.player.pos) > 75; this.actor.root.visible = !far; if (far) return; } else this.actor.root.visible = true;
+    if (!this.alert || this.def.passive) { const far = dist2D(this.pos, this.game.player.pos) > 75; this.actor.root.visible = !far; if (far) { this.lod = false; return; } } else this.actor.root.visible = true;
     if (this.slowT > 0) this.slowT -= dt;
+    if (this.frostT > 0 && (this.frostT -= dt) <= 0) this.actor.glow.copy(this.warm);
     if (this.burnT > 0) { this.burnT -= dt; if (Math.random() < dt * 20) this.game.fx.burst(this.head(), 1, { speed: 0.6, g: -3, color: [2, 0.7, 0.1], life: 0.5, size: 0.14 }); if (this.takeDamage(this.burnDps * dt, { dot: true, weapon: 'burn' })) return; }
     const ts = this.slowT > 0 ? this.slowMul : 1, edt = dt * ts;
     if (this.def.passive) { this.voiceT -= dt; if (this.voiceT < 0) { this.voiceT = rand(5, 12); this.game.audio.play('cough', { pos: this.pos, range: 18 }); } this.actor.update(dt); return; }
@@ -150,20 +155,28 @@ export class Enemy {
       this.stunT -= dt; this.vel.multiplyScalar(Math.exp(-8 * dt)); this.actor.pose = 'stunned'; this.applyMove(dt);
     } else if (!this.alert) { this.perceive(edt); if (!this.alert) this.unaware(edt); } else this.think(edt);
     this.voiceT -= dt; if (this.voiceT < 0) { this.voiceT = rand(4, 11); this.game.audio.play('grunt', { pos: this.pos, range: 26, vol: 0.7 }); }
-    this.actor.update(edt); this.sync();
+    if (this.lod) { const a = this.actor; a.flashT -= edt; a.phase += edt * (3 + a.speed * 1.9) * (a.speed > 0.05 ? 1 : 0); } else this.actor.update(edt);
+    this.sync();
   }
   unaware(dt) {
     const s = this.def.speed;
-    this.actor.pose = 'idle';
+    this.actor.pose = this.opts.wander && !this.isPig ? 'zombie' : 'idle';
     if (this.opts.stationary) { this.vel.set(0, 0, 0); this.actor.speed = 0; this.lookT += dt; if (this.opts.sweep) this.yaw = this.opts.yaw + Math.sin(this.lookT * 0.45) * this.opts.sweep; if (this.awareness > 0.4 && this.seesPlayer) { const p = this.game.player.pos; this.turn(Math.atan2(p.x - this.pos.x, p.z - this.pos.z), dt, 2.5); } return; }
     if (this.investigate) {
       const q = this.investigate;
       if (dist2D(this.pos, q) > 1.4 && !this.follow(q.x, q.z, s * 0.6, dt)) { /* en route */ } else { q.t -= dt; this.vel.set(0, 0, 0); this.yaw += Math.sin(q.t * 2) * dt * 1.2; if (q.t <= 0) { this.investigate = null; this.pathT = 0; } }
-    } else if (this.opts.patrol?.length) {
+    } else if (this.opts.wander) this.wander(dt, s);
+    else if (this.opts.patrol?.length) {
       const q = this.opts.patrol[this.patrolI % this.opts.patrol.length];
       if (dist2D(this.pos, q) < 1) { this.vel.set(0, 0, 0); this.lookT += dt; if (this.lookT > (q.wait ?? 1.8)) { this.lookT = 0; this.patrolI++; this.pathT = 0; } } else this.follow(q.x, q.z, s * 0.42, dt);
     } else { this.vel.set(0, 0, 0); this.lookT += dt; this.yaw += Math.sin(this.lookT * 0.5) * dt * 0.5; }
     this.applyMove(dt);
+  }
+  /** Aimless shuffling between nearby open spots. Walks straight and slides along walls, so a big crowd needs no pathfinding. */
+  wander(dt, s) {
+    this.wanderT = (this.wanderT || 0) - dt; const q = this.goal;
+    if (this.wanderT <= 0) { this.wanderT = rand(3, 9); this.goal = null; if (Math.random() < 0.75) { const a = rand(6.28), r = rand(4, 14), x = this.pos.x + Math.cos(a) * r, z = this.pos.z + Math.sin(a) * r; if (this.world().isFree(x, z)) this.goal = { x, z }; } }
+    if (q && dist2D(this.pos, q) > 0.8) { const dx = q.x - this.pos.x, dz = q.z - this.pos.z; this.turn(Math.atan2(dx, dz), dt, 2); this.step(dx, dz, s * 0.35, dt); } else this.vel.multiplyScalar(Math.exp(-6 * dt));
   }
   /** Ranged pigs will shoot at an ally if one is closer than the player. */
   pickTarget() {
@@ -241,7 +254,7 @@ export class Enemy {
   }
   strike(p, dmg, knock = 2.5) {
     const r = p.takeDamage(dmg * this.dmgScale(), { from: this.pos, attacker: this, melee: true });
-    if (r === 'parried') { this.stun(1.8); this.takeDamage(this.maxHp * (this.boss ? 0.01 : 0.15), { weapon: 'parry' }); } else if (r && p.push) p.push(p.pos.x - this.pos.x, p.pos.z - this.pos.z, knock);
+    if (r === 'parried') { this.stun(1.8); this.takeDamage(this.maxHp * (this.boss ? 0.01 : 0.15), { weapon: 'parry' }); } else if (r === true && p.push) p.push(p.pos.x - this.pos.x, p.pos.z - this.pos.z, knock);
   }
   bacon() { const [a, b] = this.def.bacon; return randInt(a, b); }
   dispose() { this.releaseToken(); this.actor.dispose(); }

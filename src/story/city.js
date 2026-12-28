@@ -77,12 +77,28 @@ export const city = {
     if (bank) { U('guard', 52, 79, 'B', { yaw: -1.2 }); U('guard', 70, 63, 'B', { patrol: [{ x: 70, z: 62 }, { x: 64, z: 82, wait: 2 }] }); U('guard', 71, 80, 'B', { yaw: -1.6 }); U('guard', 75.6, 69, 'B', { stationary: true, yaw: -1.6 }); U('brute', 75, 74.5, 'B', { yaw: -1.6 }); U('brute', 64, 66, 'B', { yaw: -1.4 }); U('sniper', 57.6, 72, 'B', { stationary: true, y: 7.65, yaw: -1.57, sweep: 0.8 }); }
 
     // ---- roaming population, scaled by level and progress ----
-    let spawnT = 6; const table = late ? ['late', 'mid', 'guard', 'guard', 'brute', 'sniper'] : F.m >= 3 ? ['mid', 'mid', 'late', 'guard', 'guard', 'brute'] : ['mid', 'mid', 'mid', 'late', 'guard'];
+    // The streets are kept full around the player. Most shamble about until they see or hear something; a few packs hunt.
+    const streets = late ? ['mid', 'mid', 'mid', 'mid', 'late', 'late', 'guard'] : ['mid', 'mid', 'mid', 'mid', 'mid', 'late'];
+    const hunters = late ? ['late', 'mid', 'mid', 'guard', 'guard', 'brute', 'sniper'] : F.m >= 3 ? ['mid', 'mid', 'mid', 'late', 'guard', 'guard', 'brute'] : ['mid', 'mid', 'mid', 'late', 'guard'];
+    const crowd = late ? 54 : F.m >= 3 ? 50 : 44, look = new THREE.Vector3();
+    /** One pack at a random open spot, off mission ground and never where the player would see it appear. */
+    const pack = (min, max, hunt) => {
+      for (let i = 0; i < 14; i++) {
+        const a = rand(6.28), d = rand(min, max), x = P.pos.x + Math.cos(a) * d, z = P.pos.z + Math.sin(a) * d;
+        if (Math.abs(x) > 96 || Math.abs(z) > 96 || !s.world.isFree(x, z) || (x > 52 && z < -52) || (x > 52 && z > 56) || dist2D({ x, z }, DOOR) < 20 || (s.quiet && dist2D({ x, z }, s.quiet) < 38)) continue; // nobody new wanders into a rescue
+        if (s.time > 1 && P.dir(look).x * Math.cos(a) + look.z * Math.sin(a) > 0.1 && g.world.sees({ x, y: 1.6, z }, P.eye())) continue;
+        s.horde(hunt ? hunters : streets, hunt ? 2 + Math.floor(rand(3)) : 3 + Math.floor(rand(4)), x, z, 5, hunt ? { tag: 'roam' } : { tag: 'roam', unaware: true, wander: true }); return;
+      }
+    };
+    for (let i = 0; i < 40 && s.hostiles('roam').length < crowd; i++) pack(20, 72, false);
+    let spawnT = 6, huntT = 15;
     s.onTick((dt) => {
-      if (g.cinematic || (spawnT -= dt) > 0) return; spawnT = 5;
-      const roam = s.hostiles('roam'); for (const e of roam) if (dist2D(e.pos, P.pos) > 80) { e.corpseT = -1; e.dead = true; e.releaseToken(); }
-      if (roam.length >= (late ? 9 : 7) || !s.canSpawn() || dist2D(P.pos, DOOR) < 16) return;
-      for (let i = 0; i < 12; i++) { const a = rand(6.28), d = rand(30, 48), x = P.pos.x + Math.cos(a) * d, z = P.pos.z + Math.sin(a) * d; if (Math.abs(x) > 96 || Math.abs(z) > 96 || !s.world.isFree(x, z) || (x > 52 && z < -52) || (x > 56 && z > 58) || g.world.sees({ x, y: 1.6, z }, P.eye())) continue; const n = 1 + Math.floor(rand(3)); for (let k = 0; k < n; k++) s.spawn(pick(table), x + rand(-2, 2), z + rand(-2, 2), { tag: 'roam' }); break; }
+      if (g.cinematic) return; huntT -= dt; if ((spawnT -= dt) > 0) return; spawnT = 0.8;
+      for (const e of s.hostiles('roam')) if (dist2D(e.pos, P.pos) > 85) { e.corpseT = -1; e.dead = true; e.releaseToken(); }
+      const roam = s.hostiles('roam');
+      // City already full: the nearest wanderers catch the player's scent instead, so keeping quiet is never a safe place to stand.
+      if (roam.length >= crowd) { if (huntT <= 0 && dist2D(P.pos, DOOR) > 16 && roam.filter((e) => e.alert).length < 14) { huntT = 12; roam.filter((e) => !e.alert).sort((p, q) => dist2D(p.pos, P.pos) - dist2D(q.pos, P.pos)).slice(0, 4).forEach((e) => e.setAlert(false)); } return; }
+      const hunt = huntT <= 0 && dist2D(P.pos, DOOR) > 16 && roam.filter((e) => e.alert).length < 14; if (hunt) huntT = 12; pack(hunt ? 30 : 38, hunt ? 48 : 72, hunt);
     });
 
     // ---- missions ----
@@ -110,7 +126,7 @@ export const city = {
     s.until(() => dist2D(P.pos, { x: 54, z: 72 }) < 30).then(() => g.checkpoint(44, 50, -2.4)).catch(() => {});
     await s.waitInteract({ x: 77.4, y: 1.4, z: 72, r: 2.8, label: 'Plant the C4', markerLabel: 'Vault' }); g.audio.play('block');
     const c4 = potion(s, 77.45, 1.4, 72, '#ff3020', 0.3); for (let i = 5; i > 0; i--) { g.hud.warn(`C4: ${i}. GET BACK.`); g.audio.play('empty'); c4.visible = !c4.visible; await s.wait(1); } g.hud.warn('');
-    c4.visible = false; const d = Math.hypot(P.pos.x - 77.5, P.pos.z - 72); g.explode(P.pos.clone().set(77, 1.5, 72), 6, 3000, {}); s.vault.open(); if (d < 5) P.takeDamage(120, { from: P.pos.clone().set(77, 1, 72), unblockable: true, parryable: false });
+    c4.visible = false; const d = Math.hypot(P.pos.x - 77.5, P.pos.z - 72); g.explode(P.pos.clone().set(77, 1.5, 72), 6, 3000, {}); s.vault.open(); if (d < 5) P.takeDamage(350, { from: P.pos.clone().set(77, 1, 72), unblockable: true, parryable: false });
     for (const e of s.hostiles('B')) e.setAlert(); g.audio.ambient({ rain: 0.6, tension: 1, drone: 0.6 }); s.objective('Take the Water of Life'); const w = potion(s, 83, 1.0, 72, '#a8f0ff');
     await s.waitInteract({ x: 83, y: 1.2, z: 72, r: 2.6, label: 'Take the Water of Life', markerLabel: 'Water of Life' }); w.visible = false; p.setFlag('m', 4); p.run.at = { x: 45, z: 60, yaw: 1.2 }; p.save(); p.addBacon(400); g.hud.toast('Vault bacon +400', 'good'); g.audio.play('alarm');
     g.seq.bark(s, S.gotWater).catch(() => {}); for (const [t, x, z] of [['guard', 52, 70], ['guard', 52, 74], ['guard', 58, 64], ['brute', 60, 72], ['brute', 56, 78]]) s.spawn(t, x, z, { tag: 'B' });
@@ -124,7 +140,7 @@ export const city = {
     if (F.clock > 0) s.onTick((dt) => { if (g.cinematic || !left().length) return; F.clock -= dt; const c = Math.max(0, F.clock); g.hud.wave(c > 0 ? `${Math.floor(c / 60)}:${String(Math.floor(c % 60)).padStart(2, '0')}` : ''); if (c <= 0 && !s.expired) { s.expired = true; g.audio.play('siren'); say(CH.radio.expired.replace('John Human: ', '')); goal(); for (const f of left()) st[f].a.pose = 'heave'; } });
     for (const f of left()) {
       const [x, z] = SITES[f], fz = f === 'Burger' ? z - 3.2 : z - 1.2, o = st[f] = { a: s.actor({ ...CHARACTERS[f].model, snout: true, ears: true, eye: '#ffb04a' }, x, fz, 0, F.clock > 0 ? 'kneel' : 'heave'), m: s.marker(x, fz, f, 1.9, '#7fd3e0') };
-      s.until(() => dist2D(g.player.pos, { x, z }) < 26).then(async () => { g.checkpoint(...({ Saad: [24, -49, 0], Abdullah: [-24, 0, 0], Burger: [24, 47, 0] }[f])); g.hud.toast(`Pigs are guarding ${f}`); for (const [t, a, b] of [['guard', -6, 7], ['guard', 6, 7], ['mid', -9, 3], ['mid', 9, 3], ['brute', 0, 9]]) s.spawn(t, x + a, z + b, { tag: f }); await s.wait(0.5); await s.cleared(f); if (o.gone) return; g.audio.play('level'); s.interact({ x, z: fz, y: 1, r: 2.8, label: `Go to ${f}`, use: () => o.on && this.meet(s, f, o, goal) }); o.on = true; }).catch(() => {});
+      s.until(() => dist2D(g.player.pos, { x, z }) < 26).then(async () => { g.checkpoint(...({ Saad: [24, -49, 0], Abdullah: [-24, 0, 0], Burger: [24, 47, 0] }[f])); g.hud.toast(`Pigs are guarding ${f}`); for (const [t, a, b] of [['guard', -6, 7], ['guard', 6, 7], ['mid', -9, 3], ['mid', 9, 3], ['brute', 0, 9]]) s.spawn(t, x + a, z + b, { tag: f }); s.quiet = { x, z }; let near = true; await s.clearArea(`Kill the pigs guarding ${f}`, f, [], { show: () => { const n = dist2D(g.player.pos, { x, z }) < 40; if (near && !n) goal(); near = n; return n; } }); s.quiet = null; goal(); if (o.gone) return; g.audio.play('level'); s.interact({ x, z: fz, y: 1, r: 2.8, label: `Go to ${f}`, use: () => o.on && this.meet(s, f, o, goal) }); o.on = true; }).catch(() => {});
     }
     goal();
   },
@@ -135,7 +151,8 @@ export const city = {
     const cure = turned ? 'Cure them (too late)' : only ? 'Cure them (they are the last one left)' : n ? `Cure them (Level 2 Cure, ${n} held)` : 'Cure them (no Level 2 Cure held)';
     const opts = [{ text: cure, value: 'cure' }]; if (!sac) opts.push({ text: `Sacrifice ${f}`, value: 'sacrifice' }); opts.push({ text: 'Not yet', value: 'leave' });
     o.on = false; g.player.crouched = false;
-    await s.cutscene([{ shot: { from: [a.x + 0.7, 1.35, a.z + 1.9], to: [a.x + 0.4, 1.25, a.z + 1.6], look: [a.x, turned ? 1.5 : 1.12, a.z], dur: 10, fov: 42 } }, ...(first && !turned ? D.find : []), ...(turned ? [{ sfx: 'grunt' }, { who: 'player', say: `${f}? Can you hear me?` }, { wait: 1 }] : []), { choice: { prompt: f, options: opts } }], { [f.toLowerCase()]: o.a });
+    const stand = { stand: { at: [a.x - 0.6, a.z + 2.2], face: [a.x, a.z] } };
+    await s.cutscene([stand, { shot: { from: [a.x + 0.7, 1.35, a.z + 1.9], to: [a.x + 0.4, 1.25, a.z + 1.6], look: [a.x, turned ? 1.5 : 1.12, a.z], dur: 10, fov: 42 } }, ...(first && !turned ? D.find : []), ...(turned ? [{ sfx: 'grunt' }, { who: 'player', say: `${f}? Can you hear me?` }, { wait: 1 }] : []), { choice: { prompt: f, options: opts } }], { [f.toLowerCase()]: o.a });
     const c = g.seq.picked;
     if (c === 'cure') {
       if (turned || only || !p.useItem('cure2')) { g.audio.play('deny'); g.hud.toast(turned ? 'They are too far gone to cure' : only ? 'John Human needs one. This is the last one.' : 'You need a Level 2 Cure. Trevor.exe sells them.', 'bad'); o.on = true; return; }
@@ -144,7 +161,7 @@ export const city = {
       await s.cutscene([{ shot: { from: [a.x + 0.7, 1.4, a.z + 2], look: [a.x, 1.3, a.z], dur: 1, fov: 42 } }, { wait: 0.8 }, { pose: { actor: 'f', pose: 'idle' } }, { wait: 0.8 }, ...D.cured, { fade: 'out', dur: 0.8 }], { f: h }); s.removeActor(h); g.hud.fade(0, 1); g.hud.toast(`${f} saved`, 'good'); g.checkpoint(g.player.pos.x, g.player.pos.z, g.player.yaw);
     } else if (c === 'sacrifice') {
       const lines = turned ? [{ who: 'player', say: `I don't know if you can hear me, ${f}. It's for everyone. I'm sorry it's you.` }] : D.farewell;
-      await s.cutscene([{ shot: { from: [a.x + 0.3, 1.3, a.z + 1.5], to: [a.x + 0.15, 1.25, a.z + 1.2], look: [a.x, turned ? 1.5 : 1.12, a.z], dur: 16, fov: 38 } }, ...lines, ...CH.sacrificeEnd.slice(0, 3), { call: 'hide' }, ...CH.sacrificeEnd.slice(3)], { [f.toLowerCase()]: (s.hooks = { hide: () => { o.a.root.visible = false; } }, o.a) });
+      await s.cutscene([stand, { shot: { orbit: { c: [a.x, 1.2, a.z], r: [2.6, 1.7], a: [38, 8], h: [0.5, 0.1] }, look: [a.x, turned ? 1.5 : 1.12, a.z], dur: 14, fov: 38 } }, ...lines, ...CH.sacrificeEnd.slice(0, 3), { call: 'hide' }, ...CH.sacrificeEnd.slice(3)], { [f.toLowerCase()]: (s.hooks = { hide: () => { o.a.root.visible = false; } }, o.a) });
       o.gone = true; s.unmark(o.m); R.friends[f] = 'sacrificed'; p.setFlag('m', 6); p.achieve('hard_choice'); g.checkpoint(g.player.pos.x, g.player.pos.z, g.player.yaw);
     } else o.on = true;
     goal();
