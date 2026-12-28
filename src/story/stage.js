@@ -3,7 +3,7 @@ import { World } from '../engine/world.js';
 import { Level } from '../engine/level.js';
 import { Actor } from '../enemies/models.js';
 import { Enemy } from '../enemies/enemy.js';
-import { dist2D, pick, rand } from '../engine/utils.js';
+import { angleDiff, clamp, damp, dist2D, pick, rand } from '../engine/utils.js';
 import { LIMITS } from '../engine/gpu.js';
 import { placeEggs } from './eggs.js';
 
@@ -55,13 +55,22 @@ export class Stage {
   }
   removeActor(a) { a.dispose(); this.actors = this.actors.filter((q) => q !== a); }
   updateActor(a, dt) {
-    const m = a.moving;
+    const m = a.moving, p = a.root.position, r = a.root.rotation;
     if (m) {
-      const p = a.root.position, d = Math.hypot(m.x - p.x, m.z - p.z), s = m.speed * dt;
-      if (d <= s) { p.x = m.x; p.z = m.z; a.speed = 0; a.moving = null; } else { p.x += (m.x - p.x) / d * s; p.z += (m.z - p.z) / d * s; a.speed = m.speed; a.root.rotation.y = Math.atan2(m.x - p.x, m.z - p.z); }
+      // Turn first, then walk: pick up speed, slow down on arrival. m.yaw = which way to end up facing; m.through = a waypoint, do not stop.
+      const d = Math.hypot(m.x - p.x, m.z - p.z), off = d > 0.05 ? this.turn(a, Math.atan2(m.x - p.x, m.z - p.z), dt) : 0, want = m.speed * clamp(1.25 - off * 0.9, 0, 1) * (m.through ? 1 : clamp(d * 1.8, 0.12, 1));
+      a.walk = (a.walk || 0) + clamp(want - (a.walk || 0), -9 * dt, 5 * dt); const s = a.walk * dt;
+      if (d <= Math.max(s, m.through ? 0.4 : 0.02)) { if (!m.through) { p.x = m.x; p.z = m.z; } a.moving = null; if (m.yaw !== undefined) a.turnTo = m.yaw; } else { p.x += (m.x - p.x) / d * s; p.z += (m.z - p.z) / d * s; }
+      p.y = (a.lift || 0) + this.world.ground(p.x, p.z); a.speed = Math.max(a.walk, Math.min(1.2, Math.abs(a.spin || 0) * 0.4));
+    } else {
+      if (a.turnTo !== undefined && this.turn(a, a.turnTo, dt) < 0.015 && Math.abs(a.spin) < 0.1) { a.turnTo = undefined; a.spin = 0; }
+      if (a.walk || a.spin) { a.walk = Math.max(0, (a.walk || 0) - 9 * dt); a.speed = Math.max(a.walk, Math.min(1.2, Math.abs(a.spin || 0) * 0.4)); if (a.turnTo === undefined) a.spin = 0; if (!a.walk && !a.spin) a.speed = 0; }
     }
+    let look = 0; if (a.lookAt && a.lookAt !== a) { const q = a.lookAt.root.position, k = angleDiff(r.y, Math.atan2(q.x - p.x, q.z - p.z)); if (Math.abs(k) < 2.2) look = clamp(k, -0.95, 0.95); } a.look = damp(a.look, look, 5, dt);
     a.update(dt);
   }
+  /** Swing round at a human pace, easing in and out. Returns how far there is still to go. */
+  turn(a, yaw, dt) { const d = angleDiff(a.root.rotation.y, yaw); a.spin = damp(a.spin || 0, clamp(d * 5, -4.2, 4.2), 11, dt); a.root.rotation.y += Math.abs(a.spin * dt) > Math.abs(d) ? d : a.spin * dt; return Math.abs(d); }
   /** o: { x,z,y?, r?, label, use(it), once?, hint? } */
   interact(o) { const it = { r: 2.2, y: 1, on: true, ...o }; it.pos = new Vector3(it.x, it.y + this.world.ground(it.x, it.z), it.z); this.interactables.push(it); return it; }
   /** Interactable whose use resolves a promise; shows a waypoint marker by default. */

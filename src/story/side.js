@@ -41,8 +41,8 @@ export function runSide(s, door) {
       await s.until(() => {
         const o = a.root.position, dt = s.time - last; last = s.time; m.pos.set(o.x, o.y + 2, o.z); const near = s.hostiles().some((e) => e.alert && dist2D(e.pos, o) < 8), far = dist2D(P.pos, o) > 15;
         line = `${q.title}: ${near ? 'keep them off her' : far ? 'she’s waiting for you' : `${Math.round(dist2D(o, goal))}m to the door`}`; if (s.time > next && n < 4) { next = s.time + 17; n++; hunt(s, 3, o); }
-        if (near || far) { a.moving = null; a.speed = 0; a.pose = near ? 'scared' : 'idle'; path = []; return false; } a.pose = 'idle'; think -= dt;
-        if (!path.length && !a.moving) { if (think > 0) return false; think = 0.5; path = s.world.path(o.x, o.z, goal.x, goal.z, 30000); } if (!a.moving && path.length) { const c = path.shift(); a.moving = { ...c, speed: 3.4 }; } return dist2D(o, goal) < 2.4;
+        if (near || far) { a.moving = null; a.pose = near ? 'scared' : 'idle'; path = []; return false; } a.pose = 'idle'; think -= dt;
+        if (!path.length && !a.moving) { if (think > 0) return false; think = 0.5; path = s.world.path(o.x, o.z, goal.x, goal.z, 30000); } if (!a.moving && path.length) { const c = path.shift(); a.moving = { ...c, speed: 3.4, through: true }; } return dist2D(o, goal) < 2.4;
       }); s.unmark(m); s.wait(4).then(() => { a.root.visible = false; }).catch(() => {}); return true;
     },
   };

@@ -71,7 +71,7 @@ export class Game {
     if (this.paused || this.uiOpen) { this.input.endFrame(); return; }
     if (this.slowmo > 0) { this.slowmo -= dt; dt *= 0.35; }
     s.tick(dt); if (this.stage !== s) return;
-    if (this.cinematic) { this.seq.update(dt); this.body.hide(); } else {
+    if (this.cinematic) { this.seq.update(dt); this.body.hide(); this.breathe(dt); } else {
       if (this.controlsOn && this.input.pressed('camera')) { this.settings.thirdPerson = !this.settings.thirdPerson; this.settings.save(); this.player.camDist = 0; this.hud.toast(this.settings.thirdPerson ? 'Third person' : 'First person'); }
       this.player.update(dt); this.weapons.update(dt); this.abilities.update(dt); if (this.controlsOn && !this.player.dead && this.input.pressed('throw')) this.throwLure();
       if (this.enemies.length && !this.player.dead) s.world.updateFlow(this.player.pos.x, this.player.pos.z);
@@ -85,12 +85,14 @@ export class Game {
     this.crowd.update(this.enemies);
     if (s.def.rain) { this.roofT = (this.roofT || 0) - dt; if (this.roofT <= 0) { this.roofT = 0.2; const c = this.gfx.camera.position; this.fx.rain.visible = !s.world.raycast(c, UP, 12); } }
     this.gfx.showGun = !this.cinematic && !this.player.third && !this.player.dead && !s.def.unarmed;
-    this.propaganda.update(dt);
+    this.propaganda.update(dt); this.fx.view.world = s.world.terrain && s.world;
     this.fx.update(dt, this.gfx.camera.position, s.level.fires);
     this.hud.update(dt);
     this.input.endFrame();
   }
 
+  /** Nobody thinks during a cutscene, but anyone in the background keeps breathing (and falling, if they were hit). */
+  breathe(dt) { for (const e of [...this.enemies, ...this.allies]) { const a = e.actor; if (!a?.root.visible) continue; a.speed = Math.max(0, a.speed - 6 * dt); if (!e.dead && a.speed < 0.2 && !['zombie', 'aim', 'kneel'].includes(a.pose)) a.pose = 'idle'; a.update(dt); } }
   /** Bounds what enemies cost to draw: the oldest corpses fade early and only the nearest living ones get a full model. The rest go to the crowd. */
   capEnemies() {
     let extra = -LIMITS.corpses, alive = 0; for (const e of this.enemies) if (!e.dead) alive++; else if (!e.boss && !e.opts.lootable && e.corpseT > 1.5) extra++;

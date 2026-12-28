@@ -33,10 +33,12 @@ const BOUNDS = { x0: -38, z0: -90, x1: 16, z1: 5 };
 
 export const interrogation = {
   id: 'c2_interrogation', chapter: 2, title: 'Cold Store', bounds: BOUNDS, seed: 31, unarmed: true, noAbility: true, start: [0, 1.6, 0], loadout: ['knife'], env: NIGHT, ambience: { drone: 0.9 },
-  build(s) { buildBase(s); s.level.spot(0, 3.05, -0.4, 0, 0, 0.3, '#ffd9a8', 55, 0.95, 9); s.level.light(0, 1.6, 2.4, '#8aa4c8', 3, 5); s.level.deco('glow:#ffe2b8:3', 0, 3.1, -0.4, 0.5, 0.05, 0.5); },
+  build(s) { buildBase(s); s.slab = s.level.dynBox('rust', 0, 0, -3.72, 2.5, 2.55, 0.1); s.level.spot(0, 3.05, -0.4, 0, 0, 0.3, '#ffd9a8', 55, 0.95, 9); s.level.light(0, 1.6, 2.4, '#8aa4c8', 3, 5); s.level.deco('glow:#ffe2b8:3', 0, 3.1, -0.4, 0.5, 0.05, 0.5); },
   async run(s) {
     const g = s.game, A = { fahad: s.actor(CAST.fahad, 0, -1.2, 0, 'menace'), assistant: s.actor(CAST.assistant, 0, -5, 0), johnpork: s.actor(CAST.johnpork, 0, -5.5, 0) }; A.johnpork.root.visible = false;
-    s.hooks = { clearRoom: () => { A.fahad.root.visible = A.assistant.root.visible = false; }, johnEnters: () => { A.johnpork.root.visible = true; }, johnLeaves: () => { A.johnpork.pose = 'idle'; A.johnpork.moving = { x: 0, z: -6, speed: 3.4 }; } };
+    // A sliding cold-store door, so people come and go through it instead of appearing and vanishing.
+    let open = 0, want = 0; const x0 = s.slab.mesh.position.x, slide = (v) => { want = v; g.audio.play('door'); }; s.onTick((dt) => { open += Math.max(-dt * 1.7, Math.min(dt * 1.7, want - open)); s.slab.mesh.position.x = x0 + open * 2.5; });
+    s.hooks = { doorOpen: () => slide(1), clearRoom: () => { slide(0); s.wait(1).then(() => { A.fahad.root.visible = A.assistant.root.visible = false; }).catch(() => {}); }, johnEnters: () => { A.fahad.root.visible = A.assistant.root.visible = false; A.johnpork.root.visible = true; slide(1); }, johnLeaves: () => { A.johnpork.pose = 'idle'; A.johnpork.moving = { x: 0, z: -6, speed: 3.4 }; } };
     await s.cutscene(S.interrogation, A); return 'c2_escape';
   },
 };

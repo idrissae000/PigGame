@@ -51,8 +51,10 @@ const street = {
     const P = g.player; P.minHp = 1; P.noRegen = true; bark('plaza'); g.audio.ambient({ wind: 0.6, drone: 1, tension: 1 });
     let next = 0; const end = s.time + 55, pts = [[-10, -30], [10, -30], [-11, -66], [11, -66], [0, -69], [-11, -48], [11, -44]];
     await s.until(() => { s.objective(s.time < end ? `Survive. ${Math.ceil(end - s.time)}s` : 'There are too many of them'); if (s.time > next && s.canSpawn(40)) { next = s.time + 0.4; const [x, z] = pick(pts.filter((p) => dist2D({ x: p[0], z: p[1] }, P.pos) > 8)); s.spawn(pick(['mid', 'mid', 'mid', 'late', 'late']), x, z, { speedMul: 1.25 }); } if (s.time > end) P.hp = Math.max(1, P.hp - P.maxHp / 250); return P.hp <= 1; });
-    s.objective(''); g.enemies.forEach((e) => { e.actor.root.visible = e.lod = false; });
-    [[0.4, -47.2, 'zombie'], [-1.6, -47.6, 'zombie'], [2, -48, 'zombie'], [-3, -49, 'zombie'], [0.6, -50, 'zombie']].forEach(([x, z, p], i) => s.actor(g.menuModels[i % 3 === 2 ? 'late' : 'mid'], x, z, 0, p));
+    // The nearest ones become actors where they stand and close in. Everybody else stays in view, except anyone who would be inside the camera.
+    s.objective(''); const near = g.enemies.filter((e) => e.hostile).sort((a, b) => dist2D(a.pos, { x: 0, z: -48 }) - dist2D(b.pos, { x: 0, z: -48 }));
+    [[0.4, -47.2], [-1.6, -47.6], [2, -48], [-3, -49], [0.6, -50]].forEach(([x, z], i) => { const e = near[i], q = e ? e.pos : { x: x * 2, z: z - 6 }, d = Math.max(0.01, dist2D(q, { x, z })), k = Math.min(1, 6 / d), a = s.actor(e?.actor.spec || g.menuModels.mid, x + (q.x - x) * k, z + (q.z - z) * k, Math.atan2(x - q.x, z - q.z), 'zombie'); a.moving = { x, z, speed: 1.5, yaw: 0 }; if (e) e.actor.root.visible = e.lod = false; });
+    for (const e of near.slice(5)) if (dist2D(e.pos, { x: 0.8, z: -44 }) < 5.5) e.actor.root.visible = e.lod = false;
     g.hud.pa(null); await s.cutscene(S.overrun); return 'c1_bunker';
   },
 };
@@ -89,7 +91,7 @@ const bunker = {
     g.audio.play('drink'); v.visible = false; g.fx.burst(g.player.eye().addScaledVector(g.player.dir(), 0.7), 14, { speed: 0.7, g: -1, color: [0.4, 2, 0.9], life: 1, size: 0.05 }); g.player.hp = g.player.maxHp; await g.seq.bark(s, S.cured);
     // Easter egg 9: a second cure, left where only someone looking would find it.
     if (!p.flags.secondCure) { const q = glowVial(s, 5.72, 0.14, 4.18, '#3dff9a'); s.interact({ x: 5.6, y: 0.2, z: 4.1, r: 2.1, once: true, label: 'Take the hidden cure', use: () => { q.visible = false; p.setFlag('secondCure'); p.addItem('cure1'); g.hud.toast('Level 1 Cure. The label says “for the next one.”', 'good'); } }); }
-    s.objective('Look around, then talk to Trevor'); await s.waitInteract({ x: 1, z: -2.9, y: 1.4, r: 2.6, label: 'Talk to Trevor', markerLabel: 'Trevor' }); s.trevor.root.position.set(0.6, 0, -1.4); s.trevor.root.rotation.y = -0.7;
+    s.objective('Look around, then talk to Trevor'); await s.waitInteract({ x: 1, z: -2.9, y: 1.4, r: 2.6, label: 'Talk to Trevor', markerLabel: 'Trevor' }); s.trevor.moving = { x: 0.6, z: -1.4, speed: 1.6, yaw: -0.7 };
     await s.cutscene(S.address, A);
     if (p.flags.bunker === 'refuse') { await s.cutscene(S.refuse, A); return 'c2_interrogation'; }
     g.player.spawn(2, 0, -Math.PI / 2); g.seq.bark(s, S.goOut).catch(() => {}); s.objective('Open the door'); await s.waitInteract({ x: 5.8, z: 0, y: 1.3, r: 2.6, label: 'Open the door' }); g.audio.play('door'); s.door.open(); s.objective('Step outside'); await s.until(() => g.player.pos.x > 11.6); await s.cutscene(S.outside, A);

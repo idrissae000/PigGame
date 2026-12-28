@@ -66,3 +66,9 @@
 - **Side bases**: `src/story/raids.js`, seven of them, one entry each in `RAIDS` (garrison, stash, rewards) plus a builder in `BUILD`. Saved in `flags.raids`.
 - **Side quests**: text and places in `src/story/sidequests.json`, behaviour per `kind` in `src/story/side.js`. Saved in `flags.sideDone`, `sideOn`, `sideGot`. Timed quests restart after a reload, the others carry on.
 - **Supply drops**: `runEvents` in `side.js`, roughly every one to two minutes.
+
+## Cutscene pass
+- Actors turn and walk with easing in `Stage.updateActor` (`moving {x, z, speed, yaw?, through?}`, `turnTo`). Never set `root.rotation.y` or `root.position` of someone on camera; if a character has to be swapped, do it behind a fade, a closed door or an effect.
+- Everyone in a scene looks at the speaker (`actor.lookAt`). Enemies and allies in the background keep breathing (`Game.breathe`).
+- `src/cutscenes/gore.js`: `behead()` and `bloodPool()`. The sacrifice (`city.execution`) is shown in full. The body stays in the city, also after a reload; the head goes to John Human.
+- New shot option `follow: 'actor'`: the camera moves with someone. Used by the squad's walk to the gate (`march` in `chapter3.js`).

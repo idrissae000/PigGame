@@ -7,8 +7,11 @@ import { dist2D, pick, rand } from '../engine/utils.js';
 import { CITY, dress, height, surface } from './outskirts.js';
 import { buildRaids, onRaid, runRaids } from './raids.js';
 import { runEvents, runSide } from './side.js';
+import { behead, spray } from '../cutscenes/gore.js';
 
 const S = CH.scenes;
+/** A playable character part way through turning. */
+const PIGGED = (f) => ({ ...CHARACTERS[f].model, snout: true, ears: true, eye: '#ffb04a' });
 const SITES = { Saad: [24, -72], Abdullah: [-24, -24], Burger: [24, 24] };
 const DOOR = { x: -52.4, z: 72 };
 const GENERIC = [[-24, 72], [-24, -72], [-72, 24]]; // the other blocks are the park, the fallen tower and two raid bases
@@ -106,6 +109,9 @@ export const city = {
       const hunt = huntT <= 0 && dist2D(P.pos, DOOR) > 16 && roam.filter((e) => e.alert).length < 14; if (hunt) huntT = 12; pack(hunt ? 30 : 38, hunt ? 48 : 72, hunt);
     });
 
+    // Whoever was sacrificed is still lying where it happened.
+    for (const f of p.friendsWith('sacrificed')) { const [x, z] = SITES[f]; behead(s, s.actor(PIGGED(f), x, f === 'Burger' ? z - 3.2 : z - 1.2, 0, 'felled'), { done: true }); }
+
     // ---- missions ----
     const home = (t) => { s.objective(t); s.marker(DOOR.x, DOOR.z, 'HQ'); };
     if (F.m === 1) this.missionA(s, home).catch(() => {}); else if (F.m === 3) this.missionB(s, home).catch(() => {});
@@ -144,10 +150,26 @@ export const city = {
     const goal = () => { if (done()) home(left().length && F.clock > 0 ? 'Bring it to John Human, or save who’s left first' : 'Bring it to John Human'); else s.objective(F.clock > 0 ? 'Reach your friends. One has to be the one.' : 'They’ve turned. One still has to be the one.'); };
     if (F.clock > 0) s.onTick((dt) => { if (g.cinematic || !left().length) return; F.clock -= dt; const c = Math.max(0, F.clock); g.hud.wave(c > 0 ? `${Math.floor(c / 60)}:${String(Math.floor(c % 60)).padStart(2, '0')}` : ''); if (c <= 0 && !s.expired) { s.expired = true; g.audio.play('siren'); say(CH.radio.expired.replace('John Human: ', '')); goal(); for (const f of left()) st[f].a.pose = 'heave'; } });
     for (const f of left()) {
-      const [x, z] = SITES[f], fz = f === 'Burger' ? z - 3.2 : z - 1.2, o = st[f] = { a: s.actor({ ...CHARACTERS[f].model, snout: true, ears: true, eye: '#ffb04a' }, x, fz, 0, F.clock > 0 ? 'kneel' : 'heave'), m: s.marker(x, fz, f, 1.9, '#7fd3e0') };
-      s.until(() => dist2D(g.player.pos, { x, z }) < 26).then(async () => { g.checkpoint(...({ Saad: [24, -49, 0], Abdullah: [-24, 0, 0], Burger: [24, 47, 0] }[f])); g.hud.toast(`Pigs are guarding ${f}`); for (const [t, a, b] of [['guard', -6, 7], ['guard', 6, 7], ['mid', -9, 3], ['mid', 9, 3], ['brute', 0, 9]]) s.spawn(t, x + a, z + b, { tag: f }); s.quiet = { x, z }; let near = true; await s.clearArea(`Kill the pigs guarding ${f}`, f, [], { show: () => { const n = dist2D(g.player.pos, { x, z }) < 40; if (near && !n) goal(); near = n; return n; } }); s.quiet = null; goal(); if (o.gone) return; g.audio.play('level'); s.interact({ x, z: fz, y: 1, r: 2.8, label: `Go to ${f}`, use: () => o.on && this.meet(s, f, o, goal) }); o.on = true; }).catch(() => {});
+      const [x, z] = SITES[f], fz = f === 'Burger' ? z - 3.2 : z - 1.2, o = st[f] = { a: s.actor(PIGGED(f), x, fz, 0, F.clock > 0 ? 'kneel' : 'heave'), m: s.marker(x, fz, f, 1.9, '#7fd3e0') };
+      s.until(() => dist2D(g.player.pos, { x, z }) < 26).then(async () => { g.checkpoint(...({ Saad: [24, -49, 0], Abdullah: [-24, 0, 0], Burger: [24, 47, 0] }[f])); g.hud.toast(`Pigs are guarding ${f}`); for (const [t, a, b] of [['guard', -6, 7], ['guard', 6, 7], ['mid', -9, 3], ['mid', 9, 3], ['brute', 0, 9]]) s.spawn(t, x + a, z + b, { tag: f }); s.quiet = { x, z }; let near = true; await s.clearArea(`Kill the pigs guarding ${f}`, f, [], { show: () => { const n = dist2D(g.player.pos, { x, z }) < 40; if (near && !n) goal(); near = n; return n; } }); s.quiet = null; goal(); if (o.gone) return; g.audio.play('level'); o.it = s.interact({ x, z: fz, y: 1, r: 2.8, label: `Go to ${f}`, use: () => o.on && this.meet(s, f, o, goal) }); o.on = true; }).catch(() => {});
     }
     goal();
+  },
+  /** Two blows with a cleaver, on camera. The body stays in the city for good; the head is what John Human needs. */
+  async execution(s, f, body, lines, stand, turned) {
+    const g = s.game, k = f.toLowerCase(), { x, z } = body.root.position, sx = s.world.isFree(x - 1.12, z + 0.45) ? -1 : 1, neck = [x, z + 0.45], hit = [x + sx * 1.12, z + 0.45]; let head = null;
+    const at = () => body.bones.head.getWorldPosition(g.player.pos.clone()), strike = [{ sfx: 'swing' }, { pose: { actor: 'player', pose: 'chop', blend: 26 } }, { wait: 0.1 }];
+    s.hooks = {
+      cut1: () => { const p = at(); g.audio.play('slash'); g.fx.blood(p, { x: -sx, y: 0.5, z: 0.3 }, 26); spray(s, p, { x: -sx * 0.8, y: 0.9, z: 0.5 }, 45, 3.2); spray(s, p, { x: sx * 0.6, y: 0.8, z: 0.1 }, 18, 2.6); body.pose = 'cut'; body.blend = 22; body.flash(); let t = 0; const off = s.onTick((dt) => { t += dt; if (head || t > 4) return off(); spray(s, at(), { x: -sx * 0.5, y: 0.8, z: 0.4 }, 2, 2 + Math.sin(t * 20)); }); },
+      cut2: () => { head = behead(s, body, { dir: [-sx * 0.55, 0.85] }); },
+      take: () => { if (head) head.visible = false; },
+    };
+    await s.cutscene([{ stand: { ...stand.stand, gun: 'cleaver' } }, { shot: { orbit: { c: [x, 1.2, z], r: [2.6, 1.7], a: [38, 8], h: [0.5, 0.1] }, look: [x, turned ? 1.5 : 1.12, z], dur: 14, fov: 38 } }, ...lines, { wait: 0.8 }, { who: 'player', say: 'Close your eyes.' }, { pose: { actor: k, pose: 'bow', blend: 4 } },
+      { shot: { from: [x - sx * 1.5, 1.35, z + 3.1], to: [x - sx * 1.2, 1.25, z + 2.8], look: [x + sx * 0.4, 1.05, z + 0.35], dur: 7, fov: 46, hold: true } }, { move: { actor: 'player', to: hit, speed: 1.5, wait: true } }, { face: { actor: 'player', at: neck } }, { wait: 0.9 },
+      { sfx: 'heart' }, { pose: { actor: 'player', pose: 'raise', blend: 5 } }, { wait: 1.5 }, ...strike, { call: 'cut1' }, { shake: 0.6 }, { wait: 0.65 },
+      { shot: { from: [x - sx * 1.25, 1.3, z + 1.75], to: [x - sx * 1.15, 1.2, z + 1.6], look: [x + sx * 0.05, 0.98, z + 0.4], dur: 3, fov: 40, hold: true } }, { pose: { actor: 'player', pose: 'raise', blend: 8 } }, { wait: 0.8 }, ...strike, { call: 'cut2' }, { shake: 1 }, { wait: 1.5 },
+      { shot: { from: [x - sx * 1.9, 0.42, z + 3.3], to: [x - sx * 1.7, 0.5, z + 2.9], look: [x - sx * 0.2, 0.45, z + 0.7], dur: 6, fov: 48, hold: true } }, { pose: { actor: 'player', pose: 'idle', blend: 3 } }, { wait: 2.6 },
+      { shot: { orbit: { c: [x, 0.3, z + 0.7], r: [2.5, 2.0], a: [-sx * 60, -sx * 20], h: [1.5, 1.9] }, look: [x, 0.2, z + 0.7], dur: 9, fov: 44, hold: true } }, { wait: 1 }, { who: 'player', say: "I'm sorry. I'm sorry. I'm sorry." }, { wait: 1.6 }, { fade: 'out', dur: 1.2 }, { call: 'take' }, { wait: 0.8 }, { fade: 'in', dur: 1.6 }], { [k]: body });
   },
   /** The choice: cure, sacrifice, or walk away. */
   async meet(s, f, o, goal) {
@@ -161,13 +183,15 @@ export const city = {
     const c = g.seq.picked;
     if (c === 'cure') {
       if (turned || only || !p.useItem('cure2')) { g.audio.play('deny'); g.hud.toast(turned ? 'They are too far gone to cure' : only ? 'John Human needs one. This is the last one.' : 'You need a Level 2 Cure. Trevor.exe sells them.', 'bad'); o.on = true; return; }
-      g.audio.play('drink'); o.gone = true; s.unmark(o.m); R.friends[f] = 'saved'; p.unlockFriend(f); p.addXp(100); const saved = p.friendsWith('saved').length; if (saved >= 2) { p.twoSaved = true; p.achieve('savior'); } p.save();
-      const h = s.actor(CHARACTERS[f].model, a.x, a.z, 0, 'kneel'); s.removeActor(o.a); g.fx.burst(g.player.eye(), 20, { speed: 1.5, g: -1, color: [0.4, 2, 0.9], life: 1.2, size: 0.06 });
-      await s.cutscene([{ shot: { from: [a.x + 0.7, 1.4, a.z + 2], look: [a.x, 1.3, a.z], dur: 1, fov: 42 } }, { wait: 0.8 }, { pose: { actor: 'f', pose: 'idle' } }, { wait: 0.8 }, ...D.cured, { fade: 'out', dur: 0.8 }], { f: h }); s.removeActor(h); g.hud.fade(0, 1); g.hud.toast(`${f} saved`, 'good'); g.checkpoint(g.player.pos.x, g.player.pos.z, g.player.yaw);
+      g.audio.play('drink'); o.gone = true; o.it.on = false; s.unmark(o.m); R.friends[f] = 'saved'; p.unlockFriend(f); p.addXp(100); const saved = p.friendsWith('saved').length; if (saved >= 2) { p.twoSaved = true; p.achieve('savior'); } p.save();
+      // The change happens on camera, inside the glow of the cure.
+      let h = null; const A = { f: o.a, [f.toLowerCase()]: o.a }, x = a.x, z = a.z, glow = (n) => g.fx.burst({ x, y: 1, z }, n, { speed: 1.5, g: -1, color: [0.4, 2, 0.9], life: 1.2, size: 0.09 });
+      s.hooks = { glow: () => glow(30), change: () => { glow(40); for (let i = 0; i < 16; i++) g.fx.smoke.add({ x: x + rand(-0.35, 0.35), y: rand(0.3, 1.5), z: z + rand(-0.1, 0.4), vy: 0.5, life: 1.1, s0: 0.7, s1: 1.3, r: 0.6, gr: 0.95, b: 0.78, a: 0.5 }); h = s.actor(CHARACTERS[f].model, x, z, o.a.root.rotation.y, 'kneel'); s.removeActor(o.a); A.f = A[f.toLowerCase()] = h; } };
+      await s.cutscene([{ shot: { from: [a.x + 0.7, 1.4, a.z + 2], look: [a.x, 1.3, a.z], dur: 1, fov: 42 } }, { call: 'glow' }, { wait: 0.7 }, { call: 'change' }, { wait: 1.3 }, { pose: { actor: 'f', pose: 'idle', blend: 4 } }, { wait: 1 }, ...D.cured, { fade: 'out', dur: 0.8 }], A); s.removeActor(h); g.hud.fade(0, 1); g.hud.toast(`${f} saved`, 'good'); g.checkpoint(g.player.pos.x, g.player.pos.z, g.player.yaw);
     } else if (c === 'sacrifice') {
       const lines = turned ? [{ who: 'player', say: `I don't know if you can hear me, ${f}. It's for everyone. I'm sorry it's you.` }] : D.farewell;
-      await s.cutscene([stand, { shot: { orbit: { c: [a.x, 1.2, a.z], r: [2.6, 1.7], a: [38, 8], h: [0.5, 0.1] }, look: [a.x, turned ? 1.5 : 1.12, a.z], dur: 14, fov: 38 } }, ...lines, ...CH.sacrificeEnd.slice(0, 3), { call: 'hide' }, ...CH.sacrificeEnd.slice(3)], { [f.toLowerCase()]: (s.hooks = { hide: () => { o.a.root.visible = false; } }, o.a) });
-      o.gone = true; s.unmark(o.m); R.friends[f] = 'sacrificed'; p.setFlag('m', 6); p.achieve('hard_choice'); g.checkpoint(g.player.pos.x, g.player.pos.z, g.player.yaw);
+      await this.execution(s, f, o.a, lines, stand, turned);
+      o.gone = true; o.it.on = false; s.unmark(o.m); R.friends[f] = 'sacrificed'; p.setFlag('m', 6); p.achieve('hard_choice'); g.checkpoint(g.player.pos.x, g.player.pos.z, g.player.yaw);
     } else o.on = true;
     goal();
   },

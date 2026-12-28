@@ -32,7 +32,8 @@ class Particles {
       const k = 1 - Math.max(0, q.life) / q.max, f = Math.exp(-q.drag * dt);
       q.vx *= f; q.vy = q.vy * f - q.g * dt; q.vz *= f;
       q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
-      if (q.g > 0 && q.y < 0.02) { q.y = 0.02; q.vx *= 0.3; q.vz *= 0.3; q.vy = 0; }
+      const floor = q.g > 0 ? (view.world ? view.world.ground(q.x, q.z) : 0) + 0.02 : 0;
+      if (q.g > 0 && q.y < floor) { q.y = floor; q.vx *= 0.3; q.vz *= 0.3; q.vy = 0; }
       const size = q.s0 + (q.s1 - q.s0) * k, z = (q.x - cam.x) * dir.x + (q.y - cam.y) * dir.y + (q.z - cam.z) * dir.z;
       if (z < 0.05) continue;
       const s = Math.min(size * SIZE / Math.max(0.1, z), SIZE_MAX), area = s * s / view.aspect;

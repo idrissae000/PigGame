@@ -15,13 +15,13 @@
         { "text": "“I work for Joker.”", "value": "joker", "steps": [ { "pose": { "actor": "fahad", "pose": "scared" } }, { "wait": 1.2 }, { "who": "Fahad", "say": "No." }, { "who": "Fahad", "say": "No. The Joker doesn't take people like you. He doesn't take people. You're bluffing. Tell me you're bluffing." }, { "who": "player", "say": "Ask him yourself." }, { "pose": { "actor": "fahad", "pose": "menace" } } ] },
         { "text": "“Fuck you.”", "value": "fu", "steps": [ { "pose": { "actor": "fahad", "pose": "windup" } }, { "sfx": "roar" }, { "shake": 0.6 }, { "who": "Fahad", "say": "I have put better men than you through that floor drain! I will start with your fingers and I will finish when I am bored!" }, { "pose": { "actor": "fahad", "pose": "menace" } } ] }
       ] } },
-      { "sfx": "door" }, { "move": { "actor": "assistant", "to": [1.6, -2.2], "speed": 2.6 } },
+      { "call": "doorOpen" }, { "wait": 0.5 }, { "move": { "actor": "assistant", "to": [1.4, -2.1], "speed": 2.6 } },
       { "shot": { "from": [-0.6, 1.2, 1.7], "look": [0.8, 1.7, -1.8], "dur": 1, "fov": 52 } },
       { "who": "Assistant", "say": "Sir. Sir, he's asking for you." }, { "who": "Fahad", "say": "I'm working." },
       { "who": "Assistant", "say": "It's the King, sir. He's... he's doing the voice." }, { "wait": 0.9 },
       { "who": "Fahad", "say": "Stay in that chair. It has an excellent record." },
-      { "move": { "actor": "fahad", "to": [0, -4.6], "speed": 2, "wait": true } }, { "move": { "actor": "assistant", "to": [0, -4.8], "speed": 2.5 } }, { "wait": 1 }, { "sfx": "door" }, { "call": "clearRoom" }, { "wait": 2.2 },
-      { "sfx": "door" }, { "call": "johnEnters" }, { "move": { "actor": "johnpork", "to": [0.3, 0.3], "speed": 2.8, "wait": true } }, { "pose": { "actor": "johnpork", "pose": "scared" } },
+      { "move": { "actor": "fahad", "to": [0, -7.6], "speed": 2.2 } }, { "wait": 1.9 }, { "move": { "actor": "assistant", "to": [0.4, -2.9], "speed": 2.2, "wait": true } }, { "move": { "actor": "assistant", "to": [0.5, -6.2], "speed": 2.6, "wait": true } }, { "call": "clearRoom" }, { "wait": 2.6 },
+      { "call": "johnEnters" }, { "wait": 0.5 }, { "move": { "actor": "johnpork", "to": [0.3, 0.3], "speed": 2.8, "wait": true } }, { "pose": { "actor": "johnpork", "pose": "scared" } },
       { "shot": { "from": [0, 1.15, 1.9], "look": [0.3, 1.5, 0.3], "dur": 1, "fov": 50 } },
       { "who": "John Pork", "say": "Don't shout. Please. My name is John Pork. I'm getting you out." },
       { "who": "player", "say": "You're one of them." }, { "who": "John Pork", "say": "I'm a pig. That isn't the same thing. Hold still, my hands won't stop." }, { "sfx": "slash", "vol": 0.4 },
@@ -85,7 +85,6 @@
       "log": { "title": "Voice log: Burger", "text": "“Log one. I found a restaurant that still has power. I'm going to stay here and be sensible.\n\n[a long pause]\n\nThe pigs outside don't come in. They just stand at the window and look at the menu. One of them was crying.\n\nI don't think they all want this.”" }
     }
   },
-  "sacrificeEnd": [ { "wait": 1 }, { "who": "player", "say": "Close your eyes." }, { "fade": "out", "dur": 1.6 }, { "wait": 1.6 }, { "sfx": "slash" }, { "wait": 3.2 }, { "who": "player", "say": "I'm sorry. I'm sorry. I'm sorry." }, { "wait": 1.4 }, { "fade": "in", "dur": 2 } ],
   "talk": {
     "1": "Depot's northeast. Watch the towers. If you can see a red dot, it has already seen you.", "3": "The Piggie Bank, southeast. The vault's at the back.", "5": "They're out there. The clock isn't stopping for this conversation.", "2": "Come here. Let me see it.", "4": "You're still in one piece. Did you get it?", "6": "..."
   },

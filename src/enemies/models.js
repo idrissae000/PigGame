@@ -84,6 +84,11 @@ const POSES = {
   dead: () => ({ pitch: -1.5, y: -0.78, uaL: [-0.2, 0, 1.1], uaR: [-0.3, 0, -0.8], thL: [0.1, 0, 0.2], thR: [-0.15, 0, -0.15], shR: [0.4, 0, 0], head: [0.1, 0.5, 0] }),
   lie: (t) => ({ pitch: -1.5, y: -0.78, torso: [Math.sin(t * 2) * 0.03, 0, 0], uaL: [-0.5, 0, 0.5], uaR: [-0.1, 0, -0.5], faL: [-1.2, 0, 0] }),
   slump: (t) => ({ y: -0.72, torso: [-0.18, 0, 0.12], head: [0.45 + Math.sin(t * 2.2) * 0.06, 0.2, 0.15], thL: [-1.45, 0, 0.12], thR: [-1.35, 0, -0.15], shL: [0.15, 0, 0], shR: [0.4, 0, 0], uaL: [0.1, 0, 0.25], uaR: [0.1, 0, -0.25], faL: [-0.3, 0, 0], faR: [-0.3, 0, 0] }),
+  bow: (t) => ({ y: -0.42, torso: [0.62 + Math.sin(t * 3) * 0.012, 0, 0], head: [0.55, 0, 0], thL: [0, 0, 0.1], thR: [0, 0, -0.1], shL: [1.55, 0, 0], shR: [1.55, 0, 0], uaL: [0.45, 0, 0.12], uaR: [0.45, 0, -0.12], faL: [-0.3, 0, 0.4], faR: [-0.3, 0, -0.4] }),
+  cut: (t) => ({ ...POSES.bow(t), torso: [0.78, 0.1, Math.sin(t * 24) * 0.05], head: [0.75, 0.3, 0.62], uaL: [-0.1 + Math.sin(t * 27) * 0.12, 0, 0.5], uaR: [-0.1 + Math.sin(t * 23) * 0.12, 0, -0.5] }),
+  felled: () => ({ pitch: 1.47, y: -0.66, torso: [0.03, 0, 0.06], uaL: [-0.35, 0, 1.15], uaR: [0.25, 0, -0.5], faL: [-0.5, 0, 0], faR: [-0.2, 0, 0], thL: [0.02, 0, 0.16], thR: [-0.05, 0, -0.1], shL: [0.25, 0, 0], shR: [0.5, 0, 0] }),
+  raise: () => ({ torso: [-0.2, 0, 0], head: [0.4, 0, 0], uaR: [-2.85, 0, 0.12], faR: [-0.55, 0, 0], uaL: [-2.75, 0, -0.2], faL: [-0.75, 0, 0], thL: [-0.3, 0, 0], shL: [0.25, 0, 0], thR: [0.15, 0, 0] }),
+  chop: () => ({ torso: [0.5, 0, 0], head: [0, 0, 0], uaR: [-1.5, 0, 0.16], faR: [-0.06, 0, 0], uaL: [-1.35, 0, -0.35], faL: [-0.35, 0, 0], thL: [-0.6, 0, 0], shL: [0.55, 0, 0], thR: [0.25, 0, 0], y: -0.05 }),
   sit: (t) => ({ y: -0.44, torso: [0.03 + Math.sin(t * 1.5) * 0.015, 0, 0], thL: [-1.5, 0, 0.1], thR: [-1.5, 0, -0.1], shL: [1.5, 0, 0], shR: [1.5, 0, 0], uaL: [-0.35, 0, 0.1], uaR: [-0.35, 0, -0.1], faL: [-0.9, 0, 0], faR: [-0.9, 0, 0] }),
   kneel: (t) => ({ y: -0.42, torso: [0.22, 0, Math.sin(t * 1.4) * 0.02], head: [0.4, 0, 0], thL: [0, 0, 0.1], thR: [0, 0, -0.1], shL: [1.55, 0, 0], shR: [1.55, 0, 0], uaL: [0.25, 0, 0.1], uaR: [0.25, 0, -0.1], faL: [-0.4, 0, 0.3], faR: [-0.4, 0, -0.3] }),
   beg: (t) => ({ ...POSES.kneel(t), head: [-0.3, 0, Math.sin(t * 8) * 0.05], uaL: [-1.1, -0.3, 0], uaR: [-1.1, 0.3, 0], faL: [-1.3, 0, 0], faR: [-1.3, 0, 0], torso: [0.1 + Math.sin(t * 10) * 0.02, 0, 0] }),
@@ -120,7 +125,7 @@ export class Actor {
       (parent[b] === 'body' ? this.body : this.bones[parent[b]]).add(m);
     }
     if (!spec.glasses) this.bones.head.add(new THREE.Mesh(EYE_GEO, eyeMat(spec.eye || '#111111')));
-    this.pose = 'idle'; this.speed = 0; this.t = Math.random() * 10; this.phase = Math.random() * 6; this.flashT = 0; this.blend = 12;
+    this.pose = 'idle'; this.speed = 0; this.t = Math.random() * 10; this.phase = Math.random() * 6; this.flashT = 0; this.look = 0; this.blend = 12;
     this.y = 0; this.pitch = 0; this.glow = new THREE.Color(0);
   }
   flash() { this.flashT = 0.09; }
@@ -130,7 +135,7 @@ export class Actor {
     const moving = this.speed > 0.15, fn = this.pose === 'idle' && moving ? POSES.walk : POSES[this.pose] || POSES.idle;
     const p = fn(['walk', 'zombie', 'aim', 'crouch'].includes(this.pose) || (this.pose === 'idle' && moving) ? this.phase : this.t, this.speed);
     const k = this.blend;
-    for (const b of BONES) { const r = this.bones[b].rotation, q = p[b] || Z; r.x = damp(r.x, q[0], k, dt); r.y = damp(r.y, q[1], k, dt); r.z = damp(r.z, q[2], k, dt); }
+    for (const b of BONES) { const r = this.bones[b].rotation, q = p[b] || Z; r.x = damp(r.x, q[0], k, dt); r.y = damp(r.y, q[1] + (b === 'head' ? this.look : 0), k, dt); r.z = damp(r.z, q[2], k, dt); }
     this.y = damp(this.y, p.y || 0, k * 0.8, dt); this.pitch = damp(this.pitch, p.pitch || 0, k * 0.7, dt);
     this.body.position.y = this.y; this.body.rotation.x = this.pitch;
     // Pivot whole-body falls around the hips rather than the feet.

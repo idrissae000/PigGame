@@ -23,6 +23,7 @@ export class Ally {
     const a = slot * 1.9 + 0.8; this.off = { x: Math.cos(a) * 3.4, z: Math.sin(a) * 3.4 }; this.arm(this.kit.gun);
   }
   arm(gun) { this.actor?.dispose(); this.actor = new Actor({ ...CHARACTERS[this.name].model, gun }); this.game.stage.group.add(this.actor.root); this.put(); }
+  get spec() { return { ...CHARACTERS[this.name].model, gun: this.kit.gun }; }
   eye() { return this._e.set(this.pos.x, this.pos.y + 1.55 + (this.horse ? 0.78 : 0), this.pos.z); }
   takeDamage(n) {
     if (this.down > 0 || this.safeT > 0 || this.game.cinematic) return 'miss';
