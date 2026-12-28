@@ -1,0 +1,12 @@
+{
+  "levels": [0, 350, 1000],
+  "itemCap": 3,
+  "friends": ["Saad", "Abdullah", "Burger"],
+  "ammoRefillCost": 250,
+  "counterAchievements": [
+    { "id": "chip_shot", "counter": "chipKills", "at": 10 },
+    { "id": "supercharged", "counter": "zeldaCharges", "at": 10 },
+    { "id": "coin_flip", "counter": "coinFlips", "at": 25 },
+    { "id": "big_spender", "counter": "spent", "at": 20000 }
+  ]
+}

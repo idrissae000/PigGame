@@ -1,0 +1,5 @@
+{
+  "light": { "name": "Light Armor", "absorbs": 25, "level": 1, "cost": 1000, "blurb": "Two road signs and a belt." },
+  "normal": { "name": "Normal Armor", "absorbs": 50, "level": 2, "cost": 1500, "blurb": "Actual armor. Previous owner disagrees." },
+  "heavy": { "name": "Heavy Armor", "absorbs": 100, "level": 3, "cost": 2000, "blurb": "You will be hot. You will be alive." }
+}

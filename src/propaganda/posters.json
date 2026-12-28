@@ -1,0 +1,14 @@
+[
+  { "id": "p01", "stage": "c1_street", "big": "BE CORRECTED", "small": "PIGNOSIS IS NOT A DISEASE" },
+  { "id": "p02", "stage": "c1_street", "big": "YOU ATE US", "small": "WE REMEMBER BREAKFAST" },
+  { "id": "p03", "stage": "c1_street", "big": "BREATHE DEEP", "small": "THE AIR IS ON YOUR SIDE" },
+  { "id": "p04", "stage": "c2_escape", "big": "HE SEES", "small": "KING YOSHI WATCHES OVER THE STY" },
+  { "id": "p05", "stage": "c2_escape", "big": "STAND UPRIGHT", "small": "FOUR LEGS WAS THEIR IDEA" },
+  { "id": "p06", "stage": "city", "big": "ONE HERD", "small": "ONE KING. ONE CITY." },
+  { "id": "p07", "stage": "city", "big": "NO CURE FOR JUSTICE", "small": "REPORT GREEN BOTTLES" },
+  { "id": "p08", "stage": "city", "big": "YOUR BACON", "small": "BELONGS IN THE PIGGIE BANK" },
+  { "id": "p09", "stage": "city", "big": "THE RUMOR IS DEAD", "small": "THERE IS NO RESISTANCE" },
+  { "id": "p10", "stage": "city", "big": "KNOW YOUR KING", "small": "NO LIKENESS MAY BE DISPLAYED" },
+  { "id": "p11", "stage": "c3_assault", "big": "HOLD THE WALL", "small": "HE IS COUNTING ON YOU" },
+  { "id": "p12", "stage": "c3_yoshi", "big": "WHY DO THEY LEAVE", "small": "(HANDWRITTEN. NEVER PRINTED.)" }
+]

@@ -1,0 +1,12 @@
+{
+  "scripted": {
+    "ch1": { "tier": 1, "lines": ["Citizens. This is King Yoshi.", "For generations, you called us filth. You raised us in the dark, and you led us out of it only once.", "Pignosis is not a disease. It is a correction, long overdue, and long deserved.", "Do not run. Do not hide. Breathe deeply, and be corrected."] },
+    "ch2": { "tier": 2, "lines": ["There is a group of humans moving through my territory, claiming to carry salvation in a bottle.", "Do not believe them. There is no cure for justice.", "They have stolen from me. They have murdered my children in the street, and they call it rescue.", "To anyone who brings me their names, I offer mercy. I do not offer it often."] },
+    "ch3": { "tier": 3, "lines": ["I see you. I have seen you since the moment you walked out of that bunker.", "Every door you open, I have already closed. Every friend you have, I have already counted.", "You think you are coming here to end this. You are coming here because I have run out of places to put you.", "I am tired of you. Do you understand? I am so tired."] }
+  },
+  "ambient": {
+    "1": ["Curfew is in effect. Curfew has always been in effect.", "If you feel a change in your hearing, do not be alarmed. You are beginning to listen.", "Coughing is normal. Coughing is progress.", "Report uncorrected neighbors to your nearest trough station.", "You ate us at breakfast. Remember that, when you ask us for kindness.", "Remain calm. The first day is the hardest. For you."],
+    "2": ["The resistance is four people and a rumor. Do not die for a rumor.", "Any citizen found carrying a green bottle will be corrected twice.", "Guards: count your weapons. Then count each other.", "The man in the bunker lied to you. Ask yourself why he was alone.", "There is no water of life. There is only water.", "To the one moving through the ruins: we found the last one, too."],
+    "3": ["All units to the inner wall. All of them. Why are there so few of you?", "I can hear you breathing on the lower floors.", "Do not speak to the prisoner about me. Do not tell anyone what I look like.", "I gave you a kingdom. Where are you all going?", "You would have done the same. You did do the same.", "Turn back. Please. This is an order."]
+  }
+}

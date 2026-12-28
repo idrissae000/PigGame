@@ -1,0 +1,8 @@
+{
+  "maxAlive": 16, "spawnGap": 0.9, "rest": 14,
+  "waves": [
+    { "mid": 5 }, { "mid": 8 }, { "mid": 8, "late": 2 }, { "mid": 6, "late": 2, "guard": 2 }, { "mid": 8, "late": 3, "guard": 4 },
+    { "guard": 6, "late": 4, "brute": 1 }, { "mid": 12, "guard": 5, "brute": 1 }, { "guard": 8, "sniper": 2, "brute": 1 }, { "mid": 14, "late": 6, "brute": 2 }, { "guard": 10, "sniper": 2, "brute": 3 }
+  ],
+  "growth": 1.15
+}

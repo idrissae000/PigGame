@@ -1,0 +1,15 @@
+{
+  "mercy": { "name": "Mercy", "desc": "Spare King Yoshi" },
+  "no_mercy": { "name": "No Mercy", "desc": "Kill King Yoshi" },
+  "savior": { "name": "Savior", "desc": "Save 2 of the 3 possible friends", "hidden": true },
+  "hard_choice": { "name": "The Hard Choice", "desc": "Complete the sacrifice" },
+  "rebuilt": { "name": "Rebuilt", "desc": "Finish the game" },
+  "chip_shot": { "name": "Chip Shot", "desc": "Land 10 mouth-shot instakills with Abdullah Chips" },
+  "supercharged": { "name": "Supercharged", "desc": "Trigger The Blade of Zelda's charge state 10 times" },
+  "coin_flip": { "name": "Coin Flip", "desc": "Use Abdul's Lucky Bastard ability 25 times" },
+  "flawless_fahad": { "name": "Flawless Fahad", "desc": "Beat Fahad without dying" },
+  "trevor": { "name": "What Happened to Trevor?", "desc": "Find the hidden clue about Trevor's fate", "hidden": true },
+  "lore_hunter": { "name": "Lore Hunter", "desc": "Find all propaganda posters and broadcasts in one playthrough" },
+  "max_level": { "name": "Max Level", "desc": "Reach Level 3" },
+  "big_spender": { "name": "Big Spender", "desc": "Spend 20,000 bacon" }
+}

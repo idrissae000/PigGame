@@ -1,0 +1,32 @@
+{
+  "early": {
+    "name": "Infected Civilian", "faction": "humanoid", "hp": 1, "damage": 0, "speed": 0, "attack": "none", "passive": true,
+    "cure": "cure1", "xp": 0, "cureXp": 40, "bacon": [0, 0],
+    "model": { "skin": "#c79a86", "shirt": "#5d6a72", "pants": "#33363f", "hair": "#2a1c14", "spores": true }
+  },
+  "mid": {
+    "name": "Humanoid", "faction": "humanoid", "hp": 500, "damage": 25, "speed": 3.7, "attack": "melee", "range": 1.5, "windup": 0.5, "cooldown": 1.0,
+    "cure": "cure2", "xp": 10, "cureXp": 80, "bacon": [50, 65], "radius": 0.36,
+    "model": { "skin": "#cf9a8c", "shirt": "#5b4a42", "pants": "#30343c", "snout": true, "ears": true, "eye": "#ffb04a" }
+  },
+  "late": {
+    "name": "Bloated Humanoid", "faction": "humanoid", "hp": 1000, "damage": 50, "speed": 2.2, "attack": "melee", "range": 1.75, "windup": 0.75, "cooldown": 1.3,
+    "xp": 10, "bacon": [60, 80], "radius": 0.5,
+    "model": { "skin": "#cb8580", "shirt": "#4b4038", "pants": "#2b2825", "snout": true, "ears": true, "hooves": true, "bulk": 1.75, "bareArms": true, "eye": "#ff6a3a", "scale": 1.06 }
+  },
+  "guard": {
+    "name": "Pig Guard", "faction": "pig", "hp": 1000, "damage": 50, "speed": 3.4, "attack": "ranged", "range": 24, "keep": 11, "windup": 0.6, "cooldown": 1.7, "bulletSpeed": 42,
+    "xp": 25, "bacon": [60, 85], "ammo": 0.7, "radius": 0.42,
+    "model": { "skin": "#d98f8a", "shirt": "#3d4a34", "pants": "#2c3326", "snout": true, "ears": true, "hooves": true, "bulk": 1.25, "armor": "#2a3126", "hat": "#2a3126", "gun": "rifle", "eye": "#ff4630" }
+  },
+  "brute": {
+    "name": "Pig Brute", "faction": "pig", "hp": 3000, "damage": 100, "speed": 3.1, "attack": "melee", "range": 2.3, "windup": 0.85, "cooldown": 1.5, "charge": { "min": 6, "max": 16, "speed": 11, "cooldown": 7 },
+    "xp": 50, "bacon": [85, 100], "ammo": 0.9, "radius": 0.62, "poise": 0.4,
+    "model": { "skin": "#b8625e", "shirt": "#2a2a2c", "pants": "#1f1f22", "snout": true, "ears": true, "tusks": true, "hooves": true, "bulk": 1.9, "armor": "#3a2a26", "bareArms": true, "gun": "cleaver", "eye": "#ff2a18", "scale": 1.3 }
+  },
+  "sniper": {
+    "name": "Pig Sniper", "faction": "pig", "hp": 500, "damage": 150, "meleeDamage": 25, "speed": 3.6, "attack": "sniper", "range": 75, "windup": 1.7, "cooldown": 3.0,
+    "xp": 50, "bacon": [75, 95], "ammo": 0.8, "radius": 0.38,
+    "model": { "skin": "#dba39c", "shirt": "#4a4638", "pants": "#35332a", "snout": true, "ears": true, "hooves": true, "coat": "#4a4638", "gun": "sniper", "eye": "#ff4630" }
+  }
+}
