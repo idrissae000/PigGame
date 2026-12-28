@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import CH from '../../chapters/chapter-03.json';
 import CAST from './cast.json';
-import { Ally, survivors } from './allies.js';
+import { Ally, roster, survivors } from './allies.js';
 import { FORT, fortress } from './fortress.js';
 import { makeFahad, makeLostFriend } from '../bosses/boss.js';
 import { CHARACTERS } from '../player/abilities.js';
@@ -14,13 +14,13 @@ import { behead } from '../cutscenes/gore.js';
 const S = CH.scenes;
 const STORM = { top: '#1c1a22', bottom: '#5a3a34', glow: '#b04a2a', clouds: 1, fog: '#352a2a', fogDensity: 0.016, sun: { color: '#ffb090', intensity: 2.0, dir: [-0.4, 0.6, 0.5] }, hemi: ['#8a8494', '#40322c', 0.95], env: 0.65, exposure: 1.45, sat: 0.85 };
 function crates(s, pts, every = 22) { for (const [x, z] of pts) { let t = 0; s.onTick((dt) => { if (s.game.cinematic) return; t -= dt; if (t <= 0) { t = every; s.game.pickups.drop('ammo', { x, y: 0, z }, 0.3); } }); } }
-/** Every playable character who is still alive fights beside the player from here to Fahad. */
-const allies = (s, x, z) => survivors(s.game).forEach((f, i, all) => s.game.allies.push(new Ally(s.game, f, x + (i - (all.length - 1) / 2) * 2.2, z, i)));
+/** Every playable character who is still alive, plus John Human, Trevor.exe, the Joker and John Armor, from here to Fahad. */
+const allies = (s, x, z) => roster(s.game).forEach((f, i, all) => s.game.allies.push(new Ally(s.game, f, x + (i - (all.length - 1) / 2) * 1.8, z, i)));
 
 /** The walk up to the gate, filmed from behind. Everyone in the squad is in it; the real allies take over where the actors stop. */
 async function march(s) {
-  const g = s.game, X = -12, Z = -246, GO = 15, slots = g.allies.map((a, i) => { const k = Math.ceil((i + 1) / 2) * (i % 2 ? 1 : -1); return [a, k * 1.35, -Math.abs(k) * 0.55]; });
-  const walkers = slots.map(([a, x, z]) => { a.actor.root.visible = false; const w = s.actor(a.spec, X + x, Z + z, 0); w.moving = { x: X + x, z: Z + z + GO, speed: 1.5 }; w.t += x; return [a, w]; }), lead = s.actor({ ...CHARACTERS[g.character].model, gun: 'rifle' }, X, Z + 0.4, 0); lead.moving = { x: X, z: Z + 0.4 + GO, speed: 1.5 };
+  const g = s.game, X = -12, Z = -246, GO = 15, slots = g.allies.map((a, i) => { const k = Math.ceil((i + 1) / 2) * (i % 2 ? 1 : -1); return [a, k * 1.15, -Math.abs(k) * 0.5]; });
+  const walkers = slots.map(([a, x, z]) => { a.actor.root.visible = false; const w = s.actor(a.spec, X + x, Z + z, 0); w.moving = { x: X + x, z: Z + z + GO, speed: 1.5 }; w.t += x; if (a.kit.fly) { w.lift = 0.55; w.pose = 'hover'; w.glow.setRGB(...a.kit.glow); } return [a, w]; }), lead = s.actor({ ...CHARACTERS[g.character].model, gun: 'rifle' }, X, Z + 0.4, 0); lead.moving = { x: X, z: Z + 0.4 + GO, speed: 1.5 };
   const A = { lead }; for (const [a, w] of walkers) A[a.name.toLowerCase()] = w;
   await s.cutscene(S.march, A); const at = lead.root.position; g.hud.fade(0, 0.3); g.player.spawn(at.x, at.z, Math.PI); s.removeActor(lead); for (const [a, w] of walkers) { a.place(w.root.position.x, w.root.position.z, 0); a.actor.root.visible = true; s.removeActor(w); }
 }
@@ -36,7 +36,7 @@ const assault = {
     allies(s, -12, g.player.pos.z - (fresh ? 3 : 0)); for (const [x, z] of [[-14, -204], [-6, -188], [-12, -152], [-9, -140], [-15, -96], [-8, -84], [-16, -64]]) crates(s, [[x, z]], 40);
     if (fresh) { g.hud.fade(1, 0); await march(s); s.objective('Reach the meatworks'); await s.until(() => g.player.pos.z > -227); await s.cutscene(S.stake); g.player.spawn(-12, -221, Math.PI); g.checkpoint(-10, -222, Math.PI); }
     s.wait(9).then(() => g.propaganda.scripted(s, 'ch3')).catch(() => {}); g.audio.ambient({ rain: 0.5, drone: 0.8, tension: 0.7 });
-    if (p.flags.siege < 1) g.seq.bark(s, g.allies.length ? S.arrivalAllies : S.arrivalAlone).catch(() => {});
+    if (p.flags.siege < 1) g.seq.bark(s, S.arrivalAllies).catch(() => {});
     /** Place every type in the list once, spread over the given spots. */
     const spread = (types, r, spots) => types.sort(() => Math.random() - 0.5).flatMap((type, i) => s.scatter([type], 1, ...spots[i % spots.length], r));
     const FIGHTS = [
@@ -77,7 +77,7 @@ const fahad = {
   },
   async run(s) {
     const g = s.game, p = g.profile, P = g.player, A = { fahad: s.actor(CAST.fahad, 0, -8, 0, 'menace') };
-    g.pickups.drop('ammo', { x: 3, z: 12 }, 0.4); allies(s, 0, 15); const line = () => g.allies.forEach((a, i, all) => a.place((i - (all.length - 1) / 2) * 2.6, 14.6, Math.PI)); line(); await s.cutscene(S.fahadIntro, A); s.removeActor(A.fahad); P.spawn(0, 11, 0);
+    g.pickups.drop('ammo', { x: 3, z: 12 }, 0.4); allies(s, 0, 15); const line = () => g.allies.forEach((a, i, all) => a.place((i - (all.length - 1) / 2) * 1.9, 14.6 - (i % 2) * 1.1, Math.PI)); line(); await s.cutscene(S.fahadIntro, A); s.removeActor(A.fahad); P.spawn(0, 11, 0);
     const b = makeFahad(g, 0, -8, { yaw: 0 }); g.enemies.push(b); crates(s, [[-13, 0], [13, 0], [0, 13]], 24); s.objective('Kill Fahad'); g.audio.ambient({ drone: 1, tension: 1 }); let shift = false; b.onPhase = () => { shift = true; P.safe = true; }; // nothing in flight may kill the player after the deciding hit
     const swap = () => { const a = s.actor(CAST.fahad, 0, 0, 0, 'kneel'); b.actor.root.visible = false; A.fahad = a; return a; };
     s.hooks = { stage: () => swap(), swell: () => { A.fahad.root.scale.multiplyScalar(1.12); A.fahad.glow.setRGB(0.2, 0.02, 0.01); g.fx.burst({ x: 0, y: 1.8, z: 0 }, 30, { speed: 4, color: [3, 0.4, 0.2], life: 0.8 }); }, pop: () => { behead(s, A.fahad, { pop: true, fall: null, dir: [0, -1] }); } };
@@ -114,7 +114,7 @@ const yoshi = {
 const outside = {
   id: 'c3_outside', chapter: 3, title: 'Breathe', bounds: FORT, seed: 31, env: { ...STORM, bottom: '#8a7a6a', glow: '#ffc890', exposure: 1.6 }, unarmed: true, noAbility: true, start: [-12, -46, 0], ambience: { wind: 0.5 }, build: fortress,
   async run(s) {
-    const g = s.game, crew = [...survivors(g).map((f) => CHARACTERS[f].model), CAST.johnhuman, CAST.johnarmor].slice(0, 6); crew.forEach((m, i) => s.actor({ ...m, gun: 'rifle' }, -21.5 + i * 1.5, -66 + (i % 2) * 1.6, 1.3, 'aim'));
+    const g = s.game, crew = roster(g).map((f) => new Ally(g, f, 0, 0)); crew.forEach((a, i) => { s.actor({ ...a.spec, gun: a.spec.gun || 'rifle' }, -23.5 + i * 1.3, -66 + (i % 2) * 1.6, 1.3, 'aim'); a.dispose(); });
     const pigs = [[-8, -60], [-6, -64], [-9.5, -64.6], [-4, -60], [-5, -67], [-11, -57]].map(([x, z], i) => s.actor(i % 3 === 1 ? { ...g.menuModels.late } : CAST.guard, x, z, -1.6 - i * 0.1, i % 3 === 1 ? 'zombie' : 'aim'));
     let shoot = true; s.onTick(() => { if (shoot && Math.random() < 0.12) { const a = new THREE.Vector3(-19 + rand(5), 1.4, -66), b = new THREE.Vector3(-7 + rand(-3, 3), 1.2, -62 + rand(-4, 4)); g.fx.tracer(a, b); g.audio.play('pistol', { vol: 0.4 }); } });
     s.hooks = { mist: () => { for (let i = 0; i < 90; i++) g.fx.smoke.add({ x: rand(-30, 8), y: rand(6, 14), z: rand(-80, -50), vx: rand(-0.5, 0.5), vy: -1.4, vz: rand(-0.5, 0.5), life: rand(5, 9), s0: 4, s1: 8, r: 0.5, gr: 0.9, b: 0.72, a: 0.16 }); }, collapse: () => { shoot = false; pigs.forEach((a, i) => { s.wait(i * 0.25).then(() => { a.pose = 'kneel'; }).catch(() => {}); }); }, revert: () => { for (const a of pigs) { const q = a.root.position, y = a.root.rotation.y; s.wait(rand(0.1, 1.2)).then(async () => { g.fx.burst({ x: q.x, y: 1.1, z: q.z }, 14, { speed: 1.4, g: -1, color: [0.5, 2, 1], life: 1.2, size: 0.07 }); for (let i = 0; i < 14; i++) g.fx.smoke.add({ x: q.x + rand(-0.4, 0.4), y: rand(0.2, 1.4), z: q.z + rand(-0.4, 0.4), vy: 0.4, life: 1.3, s0: 0.8, s1: 1.5, r: 0.55, gr: 0.92, b: 0.75, a: 0.5 }); await s.wait(0.3); s.actor({ ...CAST.civilian, shirt: pick(['#5d6a72', '#6a4a42', '#4a5a42']) }, q.x, q.z, y, 'kneel'); a.root.visible = false; }).catch(() => {}); } } };

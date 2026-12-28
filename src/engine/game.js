@@ -92,12 +92,12 @@ export class Game {
   }
 
   /** Nobody thinks during a cutscene, but anyone in the background keeps breathing (and falling, if they were hit). */
-  breathe(dt) { for (const e of [...this.enemies, ...this.allies]) { const a = e.actor; if (!a?.root.visible) continue; a.speed = Math.max(0, a.speed - 6 * dt); if (!e.dead && a.speed < 0.2 && !['zombie', 'aim', 'kneel'].includes(a.pose)) a.pose = 'idle'; a.update(dt); } }
+  breathe(dt) { for (const e of [...this.enemies, ...this.allies]) { const a = e.actor; if (!a?.root.visible) continue; a.speed = Math.max(0, a.speed - 6 * dt); if (!e.dead && a.speed < 0.2 && !['zombie', 'aim', 'kneel', 'hover'].includes(a.pose)) a.pose = 'idle'; a.update(dt); } }
   /** Bounds what enemies cost to draw: the oldest corpses fade early and only the nearest living ones get a full model. The rest go to the crowd. */
   capEnemies() {
     let extra = -LIMITS.corpses, alive = 0; for (const e of this.enemies) if (!e.dead) alive++; else if (!e.boss && !e.opts.lootable && e.corpseT > 1.5) extra++;
     if (extra > 0) for (const e of this.enemies.filter((q) => q.dead && !q.boss && !q.opts.lootable && q.corpseT > 1.5).sort((a, b) => a.corpseT - b.corpseT).slice(0, extra)) e.corpseT = 1.5;
-    const room = LIMITS.enemiesDrawn - this.allies.length; // allies are full models too, so they share the budget
+    const room = Math.max(12, LIMITS.enemiesDrawn - this.allies.length); // allies are full models too, so they share the budget
     if (alive <= room) { for (const e of this.enemies) e.lod = false; return; }
     const p = this.player.pos, far = this.enemies.filter((e) => !e.dead && !e.boss && e.actor.root.visible);
     // Soldiers count as closer, so their aim tells stay readable; so do current models, so nobody flickers at the cut-off.

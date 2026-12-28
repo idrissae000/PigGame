@@ -10,6 +10,7 @@ const MESH = {
   bullet: () => { const q = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.4, 0.5) })); q.scale.z = 7; return q; },
   can: () => new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 10), mt('#9a9f9a', 0.3)),
   cleaver: () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.75), mt('#9aa0a4', 0.25)); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4), mt('#4a3222')); s.rotation.x = Math.PI / 2; s.position.z = 0.55; g.add(b, s); return g; },
+  rock: () => { const q = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), mt('#6a6560', 0.95)); q.scale.set(1.2, 0.8, 1); return q; },
   food: (i) => { const q = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), mt(['#b5502a', '#c9a23c', '#6a8a30'][i])); q.scale.y = 0.75; return q; },
 };
 /* One template per kind, cloned per shot. Clones share geometry and materials, so shooting uploads nothing and never

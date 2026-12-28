@@ -160,6 +160,7 @@ export class Enemy {
 
   // ---- brain ----
   update(dt) {
+    if (this.lifted) { this.actor.pose = this.dead ? 'dead' : 'flail'; this.actor.update(dt); this.sync(); return; } // held or thrown by John Human, who moves the body
     if (this.dead || this.cured) { this.corpseT -= dt; this.actor.update(dt); if (this.corpseT < 1.5 && this.dead) this.actor.root.position.y -= dt * 0.4; return; }
     // Distant, unaware enemies sleep.
     if (!this.alert || this.def.passive) { const far = dist2D(this.pos, this.game.player.pos) > 75; this.actor.root.visible = !far; if (far) { this.lod = false; return; } } else this.actor.root.visible = true;

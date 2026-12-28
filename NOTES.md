@@ -72,3 +72,10 @@
 - Everyone in a scene looks at the speaker (`actor.lookAt`). Enemies and allies in the background keep breathing (`Game.breathe`).
 - `src/cutscenes/gore.js`: `behead()` and `bloodPool()`. The sacrifice (`city.execution`) is shown in full. The body stays in the city, also after a reload; the head goes to John Human.
 - New shot option `follow: 'actor'`: the camera moves with someone. Used by the squad's walk to the gate (`march` in `chapter3.js`).
+
+## Finale squad
+- John Human, Trevor.exe, the Joker and John Armor always join from the assault to Fahad (`SQUAD` in `src/story/allies.js`), next to every playable character still alive. Up to nine allies.
+- `KITS` says who somebody is and how they shoot. `ABILITIES` is the pool of every ability; `use` in a kit picks one. The Joker has `use: 'random'`, so any new entry in `ABILITIES` becomes his too.
+- John Human lifts (`telekinesis`) and throws (`carry`). While `enemy.lifted` is set, the enemy's own brain is off. Bosses and anything `heavy` cannot be lifted and get a slab of road thrown at them instead.
+- Trevor.exe flies (`kit.fly`, limited by ceilings) and fires `beam`. John Armor has the minigun and takes about 40% less damage than the others.
+- With more than six allies each one's damage is scaled down (`crowdMul`), so the squad does not win the fight alone.
