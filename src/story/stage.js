@@ -27,7 +27,7 @@ export class Stage {
     this.time += dt;
     for (const t of [...this.tickers]) t(dt);
     for (const w of [...this.waits]) { if (this.aborted) return; let v; try { v = w.fn(); } catch (e) { this.waits = this.waits.filter((q) => q !== w); w.no(e); continue; } if (v) { this.waits = this.waits.filter((q) => q !== w); w.ok(v); } }
-    this.level.update(this.time);
+    this.level.update(this.time, this.game.gfx.camera.position);
     for (const a of this.actors) this.updateActor(a, dt);
   }
   onTick(fn) { this.tickers.push(fn); return () => { this.tickers = this.tickers.filter((q) => q !== fn); }; }

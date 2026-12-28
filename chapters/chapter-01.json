@@ -1,0 +1,88 @@
+{
+  "title": "Outbreak",
+  "scenes": {
+    "arrive": [
+      { "who": "player", "say": { "Obi": "Okay. Okay. Phones are dead, the street's on fire, and that guy has hooves.", "Abdul": "I left the house for ten minutes.", "Hamzah": "Somebody tell me this is a bit.", "Saad": "Nobody's picking up. Not Abdullah, not Burger. Nobody.", "Abdullah": "It smells like a barn. Why does the whole city smell like a barn?", "Burger": "I was gone for ten minutes. I was getting fries.", "default": "What happened here?" } },
+      { "who": "player", "say": "There's a police car up ahead. Somebody has to be in charge." }
+    ],
+    "cop": [ { "who": "player", "say": "Sorry, officer. You're not using it." } ],
+    "firstContact": [ { "who": "player", "say": "Hey. Hey! Stay back. I mean it." }, { "who": "player", "say": "Those are people. Those were people." } ],
+    "rifle": [ { "who": "player", "say": "Army checkpoint. No army." } ],
+    "plaza": [ { "who": "player", "say": "They're coming from everywhere." } ],
+    "overrun": [
+      { "sfx": "slam" }, { "shake": 1 },
+      { "shot": { "from": [0, 1.5, -44], "to": [0.5, 0.28, -43.4], "look": [0, 1.4, -48], "lookTo": [0.4, 1.7, -48], "dur": 0.9, "fov": 70, "roll": 0.35 } },
+      { "wait": 1.0 }, { "sfx": "heart" }, { "wait": 0.9 }, { "sfx": "grunt" }, { "wait": 0.8 }, { "sfx": "heart" },
+      { "fade": "out", "dur": 0.9 }, { "sfx": "sniper" }, { "wait": 0.5 }, { "sfx": "sniper" }, { "wait": 0.8 },
+      { "who": "???", "say": "Not this one. Not today." }, { "wait": 0.8 }
+    ],
+    "wake": [
+      { "blink": "closed" }, { "fade": "in", "dur": 0.1 },
+      { "shot": { "from": [-4.55, 0.86, 3.3], "look": [-3.75, 1.72, 2.4], "dur": 1, "fov": 62, "shake": 1.2, "roll": 0.12 } },
+      { "who": "???", "say": "Wake up." }, { "sfx": "slap" }, { "shake": 0.8 }, { "wait": 0.6 }, { "blink": "wake" },
+      { "sfx": "slap" }, { "shake": 0.8 }, { "who": "???", "say": "Come on. Up. Look at me. How many fingers?" }, { "sfx": "slap" }, { "shake": 1 }, { "wait": 0.7 },
+      { "who": "player", "say": "Stop hitting me." }, { "pose": { "actor": "trevor", "pose": "idle" } },
+      { "who": "Trevor", "say": "Good. The ones who've turned don't ask." },
+      { "blink": "open" },
+      { "shot": { "from": [-4.2, 1.15, 3.0], "look": [-2.4, 1.55, 0.8], "to": [-4.0, 1.3, 2.8], "dur": 5, "fov": 58 } },
+      { "move": { "actor": "trevor", "to": [-2.2, 0.6], "speed": 1.6, "wait": true } }, { "face": { "actor": "trevor", "at": [-4.2, 3.0] } },
+      { "who": "Trevor", "say": "My name's Trevor. This is my bunker. I dragged you eleven blocks, so don't bleed on anything I like." },
+      { "who": "player", "say": "What were those things?" },
+      { "who": "Trevor", "say": "People. That's the part you'll want to forget. Don't." },
+      { "who": "Trevor", "say": "There's a pig who calls himself King Yoshi. Nobody's seen him. Everybody's heard him. He made a serum. Pignosis. It goes in through the air, and it comes out through the face." },
+      { "shot": { "from": [-0.2, 1.6, 2.6], "look": [-2.2, 1.5, 0.6], "to": [-0.6, 1.6, 2.2], "dur": 9, "fov": 38 } },
+      { "who": "Trevor", "say": "He says it's justice. For the farms. For the slaughter. For all of it. And the worst thing about him is that he isn't lying about what we did." },
+      { "who": "Trevor", "say": "I had two friends. Michael and Franklin. The three of us went out for supplies nine days ago." },
+      { "who": "Trevor", "say": "I came back." },
+      { "wait": 1.2 },
+      { "who": "player", "say": "Trevor. My hands are shaking." },
+      { "who": "Trevor", "say": "I know. You've been scratching your nose for an hour. You're mid-stage. Sit still and watch, because next time I won't be there to do this for you." },
+      { "move": { "actor": "trevor", "to": [1.0, -2.9], "speed": 1.9, "wait": true } }, { "face": { "actor": "trevor", "at": [1.0, -4] } }, { "pose": { "actor": "trevor", "pose": "work" } },
+      { "shot": { "from": [2.7, 1.45, -2.6], "look": [1.0, 1.05, -3.7], "to": [2.3, 1.35, -2.8], "dur": 10, "fov": 42 } },
+      { "call": "brew1" }, { "sfx": "drink" },
+      { "who": "Trevor", "say": "Base first. Then the salts. If it goes blue, start over. If it goes black, leave the room." },
+      { "call": "brew2" }, { "sfx": "glass" }, { "wait": 0.6 },
+      { "who": "Trevor", "say": "Early stage, they're coughing, they can't stand. A weak cure will do it. Once the snout comes in, you need this. The strong one." },
+      { "call": "brew3" }, { "sfx": "drink" },
+      { "who": "Trevor", "say": "And once they've got hooves, there's nobody left in there to give it to. You understand me? You put those ones down. You do it quick." },
+      { "pose": { "actor": "trevor", "pose": "idle" } }, { "face": { "actor": "trevor", "at": [-1.5, 0] } },
+      { "shot": { "from": [-1.6, 1.62, -0.2], "look": [0.6, 1.5, -2.4], "dur": 1, "fov": 55 } },
+      { "who": "Trevor", "say": "Green. That's what alive looks like. It's on the bench. Drink it." }
+    ],
+    "cured": [
+      { "who": "player", "say": "It tastes like a battery." },
+      { "who": "Trevor", "say": "It's supposed to. Take a minute. Get your legs under you. Then come talk to me." }
+    ],
+    "address": [
+      { "shot": { "from": [-1.4, 1.62, 1.2], "look": [0.6, 1.5, -1.2], "dur": 1, "fov": 52 } },
+      { "who": "Trevor", "say": "There are others. A man named John Human, across the city. If anything happens to me, you find" },
+      { "sfx": "slam" }, { "shake": 0.7 }, { "call": "dim" }, { "wait": 1 },
+      { "shot": { "from": [-1.0, 1.5, 0.8], "look": [6, 1.5, 0], "to": [0.5, 1.5, 0.4], "dur": 14, "fov": 46 } },
+      { "pose": { "actor": "trevor", "pose": "scared" } },
+      { "who": "Fahad", "say": "Good evening." , "style": "mono" },
+      { "who": "Fahad", "say": "My name is Fahad. I speak for the King. There are thirty of us standing on your roof.", "style": "mono" },
+      { "who": "Fahad", "say": "You will come out, or you will be met with force. I would like you to know that I have no preference.", "style": "mono" },
+      { "shot": { "from": [-0.6, 1.6, 0.9], "look": [0.6, 1.55, -1.0], "dur": 1, "fov": 44 } },
+      { "who": "Trevor", "say": "They followed the blood. I should have cleaned up the blood." },
+      { "choice": { "flag": "bunker", "prompt": "Fahad is waiting outside.", "options": [ { "text": "Go outside", "value": "outside" }, { "text": "Stay where you are", "value": "refuse" } ] } }
+    ],
+    "goOut": [ { "who": "player", "say": "If I go out there, maybe they leave you alone." }, { "who": "Trevor", "say": "They won't. But that's a decent thing to say." } ],
+    "outside": [
+      { "shot": { "from": [12.6, 1.62, 0], "look": [22, 2, 0], "to": [14.2, 1.62, 0], "dur": 7, "fov": 60 } },
+      { "who": "Fahad", "say": "One. I was told there were two of you." },
+      { "who": "player", "say": "It's just me." },
+      { "shot": { "from": [18.4, 1.35, 1.6], "look": [22, 2.1, 0], "to": [18.8, 1.3, 1.2], "dur": 6, "fov": 40 } },
+      { "who": "Fahad", "say": "How noble. How stupid. Search it." },
+      { "shot": { "from": [14.2, 1.62, 0], "look": [22, 2, 0], "dur": 1, "fov": 60 } }, { "wait": 0.7 },
+      { "sfx": "thump" }, { "shake": 1 }, { "shot": { "from": [14.2, 1.5, 0], "to": [14.6, 0.25, 0.3], "look": [22, 2, 0], "lookTo": [20, 1.4, 1], "dur": 0.7, "fov": 62, "roll": 0.5 } }, { "wait": 0.8 },
+      { "fade": "out", "dur": 1.2 }, { "wait": 1 }
+    ],
+    "refuse": [
+      { "who": "player", "say": "I'm not going out there." }, { "who": "Trevor", "say": "No. Me neither." },
+      { "shot": { "from": [-2.4, 1.5, 1.6], "look": [6, 1.4, 0], "to": [-2.6, 1.5, 1.7], "dur": 6, "fov": 58 } },
+      { "who": "Fahad", "say": "Then I have your answer.", "style": "mono" }, { "wait": 1.4 },
+      { "call": "blast" }, { "shake": 1 }, { "wait": 0.35 }, { "fade": "out", "dur": 0.15, "color": "#fff" }, { "wait": 0.5 }, { "fade": "out", "dur": 0.1 }, { "wait": 1.4 }, { "sfx": "heart" }, { "wait": 1.2 }
+    ]
+  },
+  "notes": { "radio": { "title": "Bench radio", "text": "...Franklin, if you can hear this, stay off the main roads. They can smell...\n\n[static]\n\n...Mike says you owe him forty dollars. Come home and argue about it.\n\nThe log is dated nine days ago. Nobody answered." } }
+}

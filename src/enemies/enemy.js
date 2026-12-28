@@ -49,7 +49,7 @@ export class Enemy {
   }
 
   takeDamage(n, info = {}) {
-    if (this.dead || this.cured || this.def.passive || this.invulnerable) return false;
+    if (this.dead || this.cured || this.def.passive || this.invulnerable || this.game.player.dead) return false;
     if (info.stealthKill) n = this.hp;
     this.hp -= n;
     this.actor.flash();
@@ -71,6 +71,7 @@ export class Enemy {
     this.corpseT = this.opts.lootable ? 9999 : 14;
     this.game.audio.play(this.isPig ? 'squeal' : 'grunt', { pos: this.pos });
     this.game.onEnemyKilled(this, info);
+    if (this.opts.lootable) this.game.makeLootable(this);
   }
   cure() {
     this.cured = true; this.releaseToken(); this.actor.glow = new Color(0.05, 0.25, 0.12);
@@ -90,7 +91,7 @@ export class Enemy {
     if (chain) for (const e of this.game.enemies) if (e !== this && !e.alert && dist2D(e.pos, this.pos) < 16) e.setAlert(false);
   }
   hear(pos, loud) {
-    if (this.alert || this.dead || this.def.passive || this.stationaryPost) return;
+    if (this.alert || this.dead || this.def.passive) return;
     if (loud === 'gunshot' && dist2D(pos, this.pos) < 18) { this.setAlert(true); return; }
     this.awareness = Math.max(this.awareness, 0.4);
     this.investigate = { x: pos.x, z: pos.z, t: rand(4, 6) }; this.pathT = 0;
@@ -139,6 +140,8 @@ export class Enemy {
   // ---- brain ----
   update(dt) {
     if (this.dead || this.cured) { this.corpseT -= dt; this.actor.update(dt); if (this.corpseT < 1.5 && this.dead) this.actor.root.position.y -= dt * 0.4; return; }
+    // Distant, unaware enemies sleep.
+    if (!this.alert || this.def.passive) { const far = dist2D(this.pos, this.game.player.pos) > 75; this.actor.root.visible = !far; if (far) return; } else this.actor.root.visible = true;
     if (this.slowT > 0) this.slowT -= dt;
     if (this.burnT > 0) { this.burnT -= dt; if (Math.random() < dt * 20) this.game.fx.burst(this.head(), 1, { speed: 0.6, g: -3, color: [2, 0.7, 0.1], life: 0.5, size: 0.14 }); if (this.takeDamage(this.burnDps * dt, { dot: true, weapon: 'burn' })) return; }
     const ts = this.slowT > 0 ? this.slowMul : 1, edt = dt * ts;

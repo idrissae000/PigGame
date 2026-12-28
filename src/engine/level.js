@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mat } from './materials.js';
 import { seeded } from './utils.js';
 
+const LIGHT_POOL = 9;
+
 function boxGeo(w, h, d, tile) {
   const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
   const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // +x -x +y -y +z -z
@@ -77,10 +79,9 @@ export class Level {
   roof(name, x, z, w, d, y, th = 0.3) { this.box(name, x, y, z, w, th, d); }
 
   light(x, y, z, color = '#ffd9a0', intensity = 20, dist = 14, o = {}) {
-    const l = new THREE.PointLight(color, intensity, dist, 1.8);
-    l.position.set(x, y, z); l.userData = { base: intensity, flicker: o.flicker || 0, seed: this.rng() * 99 };
-    this.group.add(l);
-    (this.lights ||= []).push(l);
+    // Virtual: only the nearest few get a real light each frame (see update), so big maps stay cheap.
+    const l = { position: new THREE.Vector3(x, y, z), color: new THREE.Color(color), distance: dist, intensity, userData: { base: intensity, flicker: o.flicker || 0, seed: this.rng() * 99 } };
+    (this.virtual ||= []).push(l);
     return l;
   }
   spot(x, y, z, tx, ty, tz, color, intensity, angle = 0.7, dist = 25, shadow = true) {
@@ -197,6 +198,7 @@ export class Level {
   }
 
   finish() {
+    this.pool = Array.from({ length: Math.min(LIGHT_POOL, this.virtual?.length || 0) }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); this.group.add(l); return l; });
     for (const [k, geos] of this.batches) {
       const name = k.replace('|ns', ''), mesh = new THREE.Mesh(mergeGeometries(geos), mat(name));
       const glow = name.startsWith('glow:') || name === 'glass';
@@ -209,11 +211,14 @@ export class Level {
     this.world.buildNav();
     return this.group;
   }
-  update(t) {
-    for (const l of this.lights || []) if (l.userData.flicker) {
+  update(t, cam) {
+    for (const l of [...(this.lights || []), ...(this.virtual || [])]) if (l.userData.flicker || !l.isLight) {
       const s = l.userData.seed, n = Math.sin(t * 11 + s) * 0.5 + Math.sin(t * 23.7 + s * 2) * 0.3 + Math.sin(t * 5.1 + s) * 0.2;
       l.intensity = l.userData.base * (1 + n * l.userData.flicker);
     }
+    if (!this.pool?.length) return;
+    const near = this.virtual.map((l) => [l.position.distanceTo(cam), l]).sort((a, b) => a[0] - b[0]), edge = near[this.pool.length]?.[0] ?? Infinity;
+    this.pool.forEach((p, i) => { const [d, l] = near[i]; p.position.copy(l.position); p.color.copy(l.color); p.distance = l.distance; p.intensity = l.intensity * Math.min(1, (edge - d) / 5); });
   }
   dispose() {
     this.group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); if (o.isLight) o.dispose?.(); });

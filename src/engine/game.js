@@ -58,7 +58,7 @@ export class Game {
     s.tick(dt); if (this.stage !== s) return;
     if (this.cinematic) this.seq.update(dt);
     else {
-      this.player.update(dt); this.weapons.update(dt); this.abilities.update(dt);
+      this.player.update(dt); this.weapons.update(dt); this.abilities.update(dt); if (this.controlsOn && !this.player.dead && this.input.pressed('throw')) this.throwLure();
       if (this.enemies.length && !this.player.dead) s.world.updateFlow(this.player.pos.x, this.player.pos.z);
       for (const e of [...this.enemies]) { e.update(dt); if (this.stage !== s) return; }
       for (const a of this.allies) a.update(dt);
@@ -84,7 +84,7 @@ export class Game {
   loadStage(id, fresh = true) {
     const def = STAGES[id]; if (!def) throw new Error('No stage ' + id);
     this.abilities.reset(); this.teardown(); this.hud.resetStage(); this.hud.show(true);
-    const p = this.profile, run = p.run, s = this.stage = new Stage(this, def); this.stats = {};
+    const p = this.profile, run = p.run, s = this.stage = new Stage(this, def); this.stats = {}; this.lures = def.lures ?? 5;
     this.player.reset(); s.load();
     // Weapons: either the player's own (ammo persists) or a loadout fixed by the scene.
     const lo = typeof def.loadout === 'function' ? def.loadout(s) : def.loadout;
@@ -140,13 +140,22 @@ export class Game {
     const P = this.player, eye = P.eye(), d = P.dir(), prof = this.profile; this.prompt = ''; if (P.dead || !this.controlsOn) return;
     let best = null, score = 0.45;
     const test = (x, y, z, r, label, use) => { const dx = x - eye.x, dy = (y - eye.y) * 0.5, dz = z - eye.z, l = Math.hypot(dx, dz); if (l > r) return; const s = (dx * d.x + dy * d.y + dz * d.z) / (Math.hypot(dx, dy, dz) || 1) + (l < 0.8 ? 0.5 : 0); if (s > score) { score = s; best = { label, use }; } };
-    for (const it of this.stage.interactables) if (it.on) test(it.pos.x, it.pos.y, it.pos.z, it.r, typeof it.label === 'function' ? it.label() : it.label, () => { if (it.once) it.on = false; it.use(it); });
+    for (const it of this.stage.interactables) if (it.on) test(it.pos.x, it.pos.y, it.pos.z, it.r, typeof it.label === 'function' ? it.label() : it.label, () => { if (it.once) it.on = false; return it.use(it); });
     for (const e of this.enemies) {
       const c = e.def.cure; if (!c || e.dead || e.cured || e.noCure) continue; const n = prof.item(c); if (!n && !e.def.passive) continue;
       test(e.pos.x, e.pos.y + 0.8, e.pos.z, 2.5, n ? `Cure (${POTIONS[c].name}, ${n} held)` : `Needs a ${POTIONS[c].name}`, () => { if (prof.useItem(c)) { this.audio.play('drink'); e.cure(); } else this.audio.play('deny'); });
     }
     if (!best) return; this.prompt = best.label;
-    if (this.input.pressed('interact')) { this.input.consume('interact'); this.audio.play('ui'); best.use(); }
+    if (this.input.pressed('interact')) { this.input.consume('interact'); this.audio.play('ui'); best.use()?.catch?.((e) => { if (!(e instanceof StageAbort)) { console.error(e); this.lastError = e; } }); }
+  }
+  makeLootable(e) {
+    this.stage.interact({ x: e.pos.x, y: 0.4, z: e.pos.z, r: 2.4, once: true, label: 'Take weapon', use: () => { const w = this.weapons, had = w.ids.includes('carbine'); w.add('carbine', !had); if (had) w.state.carbine.reserve = Math.min(168, w.state.carbine.reserve + 36); else { w.state.carbine.mag = 24; w.state.carbine.reserve = 24; } this.audio.play('ammo'); this.hud.toast(had ? 'Carbine ammo +36' : 'Looted Pig Carbine', 'good'); } });
+  }
+  /** Lob a tin can: sound-reactive enemies go and look. */
+  throwLure() {
+    if (this.lures <= 0) { this.audio.play('deny'); this.hud.toast('Nothing left to throw'); return; }
+    this.lures--; const P = this.player, d = P.dir(); d.y += 0.18; this.audio.play('swing');
+    this.projectiles.spawn({ mesh: 'can', pos: P.eye().clone().addScaledVector(P.dir(), 0.4), vel: d.normalize().multiplyScalar(15), gravity: 12, owner: 'player', spin: 14, onHit: (p) => { this.audio.play('block', { pos: p }); this.audio.play('coin', { pos: p, vol: 0.6 }); this.fx.ring({ x: p.x, z: p.z, y: 0 }, 3, 0.6, 0xffffff, 'wave'); this.noise(p, 15, 'lure'); } });
   }
   usePotion(id) {
     const d = POTIONS[id], P = this.player; if (d.kind === 'cure') { this.hud.toast('Walk up to an infected Humanoid to use a cure'); return; }

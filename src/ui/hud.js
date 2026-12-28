@@ -62,7 +62,7 @@ export class Hud {
     this.set('pr', g.prompt ? g.prompt + g.input.label('interact') : '', () => { q.prompt.innerHTML = g.prompt ? `<kbd>${g.input.label('interact')}</kbd> ${esc(g.prompt)}` : ''; });
     // Stealth
     let aw = 0, un = 0; for (const e of g.enemies) if (e.hostile && !e.alert) { un++; aw = Math.max(aw, e.awareness); }
-    const alert = g.enemies.some((e) => e.hostile && e.alert); this.set('st', un && !alert ? Math.round(aw * 20) + (P.crouched ? 100 : 0) : -1, (v) => { q.stealth.classList.toggle('on', v >= 0); q.stealth.classList.toggle('hot', aw > 0.4); this.$('.eye span').style.width = aw * 100 + '%'; this.$('.stealth small').textContent = aw > 0.4 ? 'SUSPICIOUS' : P.crouched ? 'HIDDEN' : 'UNSEEN'; });
+    const alert = g.enemies.some((e) => e.hostile && e.alert); this.set('st', un && !alert ? Math.round(aw * 20) + (P.crouched ? 100 : 0) + g.lures * 1000 : -1, (v) => { q.stealth.classList.toggle('on', v >= 0); q.stealth.classList.toggle('hot', aw > 0.4); this.$('.eye span').style.width = aw * 100 + '%'; this.$('.stealth small').textContent = (aw > 0.4 ? 'SUSPICIOUS' : P.crouched ? 'CROUCHED' : 'UNSEEN') + `  ·  ${g.input.label('throw')} LURE ×${g.lures}`; });
     this.markers(g); if (this.wheelOpen || g.input.isDown('wheel')) this.updateWheel();
     this.fadeTick(dt);
   }
@@ -75,7 +75,7 @@ export class Hud {
     this.markEls.forEach((e, i) => {
       const m = list[i]; if (!m) { e.style.display = 'none'; return; }
       v.copy(m.pos).project(cam); let x = v.x, y = v.y; const behind = v.z > 1;
-      if (behind) { x = -x; y = -1; const s = Math.max(Math.abs(x), 0.01); x = x / s * 0.9; } x = clamp(x, -0.92, 0.92); y = clamp(y, -0.78, 0.8);
+      if (behind) { x = -x; y = -1; const s = Math.max(Math.abs(x), 0.01); x = x / s * 0.9; } x = clamp(x, -0.92, 0.92); y = clamp(y, -0.5, 0.8);
       const d = Math.hypot(m.pos.x - g.player.pos.x, m.pos.z - g.player.pos.z);
       e.style.display = 'block'; e.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth}px,${(0.5 - y * 0.5) * innerHeight}px)`; e.style.color = m.color || ''; e.lastChild.textContent = `${m.label ? m.label + ' · ' : ''}${Math.round(d)}m`; e.style.opacity = d < 3 ? 0.35 : 1;
     });

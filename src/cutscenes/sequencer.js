@@ -37,7 +37,7 @@ export class Sequencer {
       else if (s.fade) { g.hud.fade(s.fade === 'out' ? 1 : 0, this.skip ? 0.05 : s.dur ?? 1, s.color); await this.pause(stage, s.dur ?? 1); }
       else if (s.sfx) g.audio.play(s.sfx, { vol: s.vol ?? 1 });
       else if (s.pose) { const a = this.actors[s.pose.actor]; if (a) { a.pose = s.pose.pose; if (s.pose.blend) a.blend = s.pose.blend; } }
-      else if (s.move) { const a = this.actors[s.move.actor]; if (a) { const [x, z] = s.move.to; if (this.skip) { a.root.position.x = x; a.root.position.z = z; } else { a.moving = { x, z, speed: s.move.speed || 2 }; if (s.move.wait) await stage.until(() => !a.moving || this.skip); } } }
+      else if (s.move) { const a = this.actors[s.move.actor]; if (a) { const [x, z] = s.move.to; if (this.skip) { a.root.position.x = x; a.root.position.z = z; } else { a.moving = { x, z, speed: s.move.speed || 2 }; if (s.move.wait) { await stage.until(() => !a.moving || this.skip); if (a.moving) { a.moving = null; a.speed = 0; a.root.position.x = x; a.root.position.z = z; } } } } }
       else if (s.face) { const a = this.actors[s.face.actor]; if (a) a.root.rotation.y = Math.atan2(s.face.at[0] - a.root.position.x, s.face.at[1] - a.root.position.z); }
       else if (s.shake) { if (this.cam) this.cam.trauma = s.shake; }
       else if (s.blink) g.hud.blink(s.blink);

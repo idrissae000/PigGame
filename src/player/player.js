@@ -30,7 +30,8 @@ export class Player {
   takeDamage(n, info = {}) {
     const g = this.game;
     if (this.dead || g.cinematic || this.god) return 'miss';
-    if (this.parryT > 0 && info.parryable !== false) {
+    if (info.blockTo !== undefined && this.parryT > 0) this.blocking = true; // chips through a parry too
+    else if (this.parryT > 0 && info.parryable !== false) {
       this.parryCd = 0; g.fx.flash(this.eye().addScaledVector(this.dir(), 0.8), 0x99ccff, 30, 8); g.audio.play('parry'); g.hud.parry(); this.shake(0.15); g.stats.parries = (g.stats.parries || 0) + 1;
       return 'parried';
     }

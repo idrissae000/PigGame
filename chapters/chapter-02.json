@@ -1,0 +1,102 @@
+{
+  "title": "The Resistance",
+  "scenes": {
+    "interrogation": [
+      { "blink": "closed" }, { "fade": "in", "dur": 0.1 }, { "wait": 1 },
+      { "shot": { "from": [0, 1.15, 1.9], "look": [0, 1.0, -1], "lookTo": [0, 1.75, -1], "dur": 3.5, "fov": 58, "shake": 0.9 } }, { "blink": "wake" }, { "wait": 2.6 },
+      { "who": "Fahad", "say": "There you are." }, { "blink": "open" },
+      { "who": "Fahad", "say": "Do you know what this room was? Before? It was a cold store. They hung my uncles from that rail." },
+      { "who": "Fahad", "say": "I kept the rail." },
+      { "shot": { "from": [0.5, 1.1, 1.6], "look": [0, 2.0, -0.8], "to": [0.4, 1.12, 1.3], "dur": 6, "fov": 44 } },
+      { "who": "Fahad", "say": "Somebody fed you a cure. Somebody pays for that chemist's glass. So I will ask one time, politely." },
+      { "who": "Fahad", "say": "Who do you work for?" },
+      { "choice": { "flag": "interrogation", "prompt": "Who do you work for?", "options": [
+        { "text": "Spit in his face", "value": "spit", "steps": [ { "sfx": "spit" }, { "wait": 1.1 }, { "who": "Fahad", "say": "..." }, { "pose": { "actor": "fahad", "pose": "slap" } }, { "wait": 0.35 }, { "sfx": "slap" }, { "shake": 1 }, { "wait": 0.8 }, { "pose": { "actor": "fahad", "pose": "menace" } }, { "who": "Fahad", "say": "I will remember that. I want you to know that I remember everything." } ] },
+        { "text": "“I work for Joker.”", "value": "joker", "steps": [ { "pose": { "actor": "fahad", "pose": "scared" } }, { "wait": 1.2 }, { "who": "Fahad", "say": "No." }, { "who": "Fahad", "say": "No. The Joker doesn't take people like you. He doesn't take people. You're bluffing. Tell me you're bluffing." }, { "who": "player", "say": "Ask him yourself." }, { "pose": { "actor": "fahad", "pose": "menace" } } ] },
+        { "text": "“Fuck you.”", "value": "fu", "steps": [ { "pose": { "actor": "fahad", "pose": "windup" } }, { "sfx": "roar" }, { "shake": 0.6 }, { "who": "Fahad", "say": "I have put better men than you through that floor drain! I will start with your fingers and I will finish when I am bored!" }, { "pose": { "actor": "fahad", "pose": "menace" } } ] }
+      ] } },
+      { "sfx": "door" }, { "move": { "actor": "assistant", "to": [1.6, -2.2], "speed": 2.6 } },
+      { "shot": { "from": [-0.6, 1.2, 1.7], "look": [0.8, 1.7, -1.8], "dur": 1, "fov": 52 } },
+      { "who": "Assistant", "say": "Sir. Sir, he's asking for you." }, { "who": "Fahad", "say": "I'm working." },
+      { "who": "Assistant", "say": "It's the King, sir. He's... he's doing the voice." }, { "wait": 0.9 },
+      { "who": "Fahad", "say": "Stay in that chair. It has an excellent record." },
+      { "move": { "actor": "fahad", "to": [0, -4.6], "speed": 2, "wait": true } }, { "move": { "actor": "assistant", "to": [0, -4.8], "speed": 2.5 } }, { "wait": 1 }, { "sfx": "door" }, { "call": "clearRoom" }, { "wait": 2.2 },
+      { "sfx": "door" }, { "call": "johnEnters" }, { "move": { "actor": "johnpork", "to": [0.3, 0.3], "speed": 2.8, "wait": true } }, { "pose": { "actor": "johnpork", "pose": "scared" } },
+      { "shot": { "from": [0, 1.15, 1.9], "look": [0.3, 1.5, 0.3], "dur": 1, "fov": 50 } },
+      { "who": "John Pork", "say": "Don't shout. Please. My name is John Pork. I'm getting you out." },
+      { "who": "player", "say": "You're one of them." }, { "who": "John Pork", "say": "I'm a pig. That isn't the same thing. Hold still, my hands won't stop." }, { "sfx": "slash", "vol": 0.4 },
+      { "who": "John Pork", "say": "Listen. Down the hallway. Left. Then the first right. That puts you in the yard, and the gate's on the far side. Take this. It's only a bed frame, but it's sharp." },
+      { "choice": { "flag": "askedTrevor", "prompt": "John Pork is already looking at the door.", "options": [
+        { "text": "“Where's Trevor?”", "value": true, "steps": [ { "wait": 0.8 }, { "who": "John Pork", "say": "I'm so sorry." }, { "who": "player", "say": "Sorry for what? John. Sorry for what?" }, { "who": "John Pork", "say": "I'm so sorry. You have to go." } ] },
+        { "text": "“Come with me.”", "value": false, "steps": [ { "who": "John Pork", "say": "If we both go, they'll look for two. Go on. Hallway, left, first right." } ] }
+      ] } },
+      { "call": "johnLeaves" }, { "fade": "out", "dur": 0.8 }
+    ],
+    "yard": [ { "who": "player", "say": "Fresh air. More guards. There's the gate." } ],
+    "escaped": [
+      { "fade": "out", "dur": 1.2 }, { "wait": 0.6 }, { "sfx": "radio" },
+      { "who": "Radio", "say": "...whoever just walked out of Fahad's front gate, keep walking. South, eleven blocks. Look for a door with no handle.", "style": "mono" }, { "who": "player", "say": "Who is this?" }, { "who": "Radio", "say": "My name's John. The other John.", "style": "mono" }, { "wait": 0.6 }
+    ],
+    "briefing": [
+      { "shot": { "from": [5, 2.6, 9], "to": [2, 2.0, 5], "look": [0, 1.4, 0], "dur": 8, "fov": 52 } }, { "wait": 1 }, { "title": "CHAPTER TWO", "sub": "The Resistance", "dur": 3 },
+      { "shot": { "from": [1.4, 1.62, 3.3], "look": [0, 1.55, -0.6], "dur": 1, "fov": 42 } },
+      { "who": "John Human", "say": "Sit down before you fall down. I'm John Human. Yes. I've heard all of them." },
+      { "who": "player", "say": "Trevor told me to find you. They took him. I don't know if he's" }, { "who": "John Human", "say": "Neither do we. Nobody's going to tell you otherwise, so stop listening for it." },
+      { "shot": { "from": [-2.6, 1.9, 2.4], "look": [0, 1.1, 0], "to": [-1.8, 1.8, 2.6], "dur": 12, "fov": 44 } },
+      { "who": "John Human", "say": "Here's the job. You reach King Yoshi. You kill him. Then you put a cure into his gas dispenser, the same machine he used to do this, and you let the city breathe it." },
+      { "who": "player", "say": "Trevor's cure?" }, { "who": "John Human", "say": "A better one. The master cure. Any stage. There'll be exactly one dose, so it goes in the machine and nowhere else. Not in you. Not in anyone you love." },
+      { "who": "John Human", "say": "We can't make it yet. First thing we need is the base potion. The pigs are holding it in a depot to the northeast. Towers, snipers, a few on the ground. Go in quiet or go in loud. I won't grade you." },
+      { "shot": { "from": [1.4, 1.62, 3.0], "look": [0, 1.55, -0.6], "dur": 1, "fov": 40 } },
+      { "call": "missingLine" },
+      { "who": "John Human", "say": "Every radio I give them goes dead in a day. When I can raise a signal, you'll be the first to know. Until then you won't find them by wandering." },
+      { "who": "John Human", "say": "Money's bacon now. Don't laugh. Spend it here, on anyone who isn't me." }
+    ],
+    "gotBase": [ { "sfx": "alarm" }, { "who": "player", "say": "Motion sensor. Of course." }, { "who": "John Human", "say": "I can hear that alarm from here. Fight your way out and come home." } ],
+    "giveBase": [ { "shot": { "from": [1.4, 1.62, 3.0], "look": [0, 1.55, -0.6], "dur": 1, "fov": 42 } }, { "who": "John Human", "say": "That's the base. It's lighter than I thought it'd be." }, { "who": "John Human", "say": "Next is the Water of Life. It's in the vault at the Piggie Bank, southeast. That one's not a depot. That one's where he keeps things he's afraid of." }, { "who": "player", "say": "How do I open a vault?" }, { "who": "John Human", "say": "Rudely. That's C4. The red wire is decorative. Stand further back than you think you need to." } ],
+    "gotWater": [ { "who": "player", "say": "It's warm. The bottle's warm." }, { "who": "John Human", "say": "Then it's real. Move. Everything with a snout just heard that door come off." } ],
+    "giveWater": [
+      { "shot": { "from": [1.4, 1.62, 3.0], "look": [0, 1.55, -0.6], "dur": 1, "fov": 42 } }, { "who": "John Human", "say": "Two of three." }, { "who": "player", "say": "What's the third?" }, { "wait": 1.6 },
+      { "who": "John Human", "say": "A humanoid head. Mid-stage. Still half themselves. The cure has to learn what it's curing." }, { "who": "player", "say": "There are a thousand of those outside." },
+      { "who": "John Human", "say": "Not like this. The ones in the street are too far down. It has to be someone who's been fighting it. Someone stubborn." }, { "wait": 1 },
+      { "shot": { "from": [0.9, 1.6, 1.9], "look": [0, 1.58, -0.6], "dur": 1, "fov": 32 } },
+      { "who": "John Human", "say": "I got a signal. Their last known ping. It's them." }, { "who": "player", "say": "No." }, { "who": "John Human", "say": "You can bring the others back. A Level 2 cure, before they turn. I'll give you one. I'd give you more if I had more." },
+      { "who": "John Human", "say": "But one of them has to be the one. I'm not going to tell you who. I'm not going to tell you it's fine." }, { "who": "John Human", "say": "They've got about ten minutes. Then it won't be a choice anymore." }
+    ],
+    "giveHead": [ { "shot": { "from": [1.4, 1.62, 3.0], "look": [0, 1.55, -0.6], "dur": 1, "fov": 40 } }, { "wait": 1.4 }, { "who": "John Human", "say": "Put it down there. Gently." }, { "wait": 1.4 }, { "who": "John Human", "say": "Did they say anything?" }, { "who": "player", "say": "Yes." }, { "who": "John Human", "say": "Then keep it. It's yours. We'll start on the serum." }, { "fade": "out", "dur": 1.2 }, { "wait": 1.4 } ]
+  },
+  "missing": { "3": "One more thing. Saad, Abdullah, Burger. They were mine. They went out six days ago and they're missing, all three. I want them found.", "2": "One more thing. {names}. You know them. They went out six days ago and didn't come back with you. I want them found." },
+  "friends": {
+    "Saad": {
+      "find": [ { "who": "Saad", "say": "{player}? Don't look at the nose. I said don't look at it." }, { "who": "Saad", "say": "I've been counting backwards from a thousand. When I lose the number, that's it. I'm at two hundred and six." } ],
+      "cured": [ { "who": "Saad", "say": "Two hundred and five. Two hundred and four. Oh, thank God. I can stop." }, { "who": "Saad", "say": "I'm coming back with you. And I'm bringing the hose." } ],
+      "farewell": [ { "who": "player", "say": "Saad. The cure needs one of you." }, { "who": "Saad", "say": "Yeah. I heard it on the radio. I was hoping you'd be worse at finding people." }, { "who": "Saad", "say": "Tell them I was funny about it." }, { "who": "player", "say": "You weren't." }, { "who": "Saad", "say": "Tell them anyway. One hundred ninety-nine. One hundred ninety-eight." } ],
+      "log": { "title": "Voice log: Saad", "text": "“Day two. It's just a cough. Everyone's got a cough.\n\nIf Abdullah finds this, I took the last of the chips, and I'm not sorry.\n\nIf {player} finds this: I'm north of here. I think. The street signs are all painted over. Don't come alone. Actually, don't come.”" }
+    },
+    "Abdullah": {
+      "find": [ { "who": "Abdullah", "say": "Stay there. I bit somebody yesterday. I don't remember who." }, { "who": "Abdullah", "say": "{player}, I'm so hungry. I look at people and I'm so hungry." } ],
+      "cured": [ { "who": "Abdullah", "say": "My stomach's stopped talking. That's the first quiet I've had in a week." }, { "who": "Abdullah", "say": "Give me a gun. Or a bag of chips. I'll make either one work." } ],
+      "farewell": [ { "who": "player", "say": "Abdullah. I have to ask you for something." }, { "who": "Abdullah", "say": "Is it going to fix it? All of it?" }, { "who": "player", "say": "John thinks so." }, { "who": "Abdullah", "say": "Then don't ask. Just don't make me say yes out loud. Look at the sky a second. It stopped raining over there. See it?" } ],
+      "log": { "title": "Voice log: Abdullah", "text": "“Okay. Is it on? It's on.\n\nWe split up. That was Burger's idea, and it was a bad one. I'm in the old market, west side. My ears itch. Not in them. On top.\n\nIf I start sounding strange on the next one, there won't be a next one.”" }
+    },
+    "Burger": {
+      "find": [ { "who": "Burger", "say": "You came. I told Ralph you'd come. I don't know where Ralph is." }, { "who": "Burger", "say": "I locked myself in so I wouldn't hurt anybody. Then I forgot how the lock worked. That's how I knew." } ],
+      "cured": [ { "who": "Burger", "say": "I can feel my face. It's my face. Look, it's just my face." }, { "who": "Burger", "say": "Somewhere out there is a very brave horse. Let's go and finish this." } ],
+      "farewell": [ { "who": "player", "say": "Burger, I need you to sit still for me." }, { "who": "Burger", "say": "It's the head thing. They put it on the radio like it was the weather." }, { "who": "Burger", "say": "Do the others make it?" }, { "who": "player", "say": "I'm trying." }, { "who": "Burger", "say": "Okay. That's a good trade. That's a really good trade. If you see Ralph, he likes his ears scratched." } ],
+      "log": { "title": "Voice log: Burger", "text": "“Log one. I found a restaurant that still has power. I'm going to stay here and be sensible.\n\n[a long pause]\n\nThe pigs outside don't come in. They just stand at the window and look at the menu. One of them was crying.\n\nI don't think they all want this.”" }
+    }
+  },
+  "sacrificeEnd": [ { "wait": 1 }, { "who": "player", "say": "Close your eyes." }, { "fade": "out", "dur": 1.6 }, { "wait": 1.6 }, { "sfx": "slash" }, { "wait": 3.2 }, { "who": "player", "say": "I'm sorry. I'm sorry. I'm sorry." }, { "wait": 1.4 }, { "fade": "in", "dur": 2 } ],
+  "talk": {
+    "1": "Depot's northeast. Watch the towers. If you can see a red dot, it has already seen you.", "3": "The Piggie Bank, southeast. The vault's at the back.", "5": "They're out there. The clock isn't stopping for this conversation.", "2": "Come here. Let me see it.", "4": "You're still in one piece. Did you get it?", "6": "..."
+  },
+  "radio": { "roam": [ "John Human: Infected on every corner. If they're coughing on the ground, a Level 1 cure still works.", "John Human: Bacon doesn't spend itself. Come back and see the Joker when your pockets are full." ], "expired": "John Human: That's time. I'm sorry. Whoever's left out there can't be brought back now." },
+  "notes": {
+    "journal": { "title": "Torn journal page", "text": "...and she put the bucket down and said my name, and I came to the fence, because I always came when she said my name.\n\nThe others went up the ramp first. I counted them. I was good at counting. I got to forty-one.\n\nWhen it was my turn the power failed. That is all. That is the whole miracle. A fuse.\n\nI have thought about her voice every day since. I use it when I record. I say “citizens” the way she used to say\n\n[the rest is torn away. In the corner, very small, a drawing of a fence. It is signed with a Y.]" },
+    "trevor": { "title": "Emergency transceiver, still warm", "text": "[static]\n\n“...anyone on this... bunker's gone, repeat, the bunker is...”\n\n[static]\n\n“...told them there was only one of... they let me... no, listen, they let me...”\n\n[a door. Breathing. Something with hooves, walking slowly.]\n\n“...tell the kid it wasn't...”\n\n[The recording stops. The time stamp reads tomorrow.]" },
+    "hustle": { "title": "IT'S CALLED A HUSTLE", "text": "> SALES LEDGER, J.\n\nQ1  Arms to resistance ............ 41,200 bacon\nQ1  Arms to pigs .................. 41,200 bacon\nQ2  Told each side about the other's order\nQ2  Arms to resistance ............ 88,000 bacon\nQ2  Arms to pigs .................. 88,000 bacon\n\nNOTE TO SELF: Fahad pays early and cries on the phone.\nNOTE TO SELF: The kid from the bunker gets the friend rate.\n              Do not tell the kid there is a friend rate.\n              Do not tell the kid it's higher.\n\n> WHY SO SERIOUS? MARGINS." },
+    "shrine": { "title": "A shrine between two bins", "text": "Candles, a clean shirt collar, a dark red tie folded in four.\n\nSomeone has written on the wall in chalk: HE OPENED THE DOOR.\n\nUnderneath, in a different hand, a smaller hand: they made us watch. he didn't tell them your name." }
+  },
+  "shrineLine": [ { "who": "player", "say": "John. You said hallway, left, first right. You never said what it would cost you." }, { "who": "player", "say": "I'll finish it. You hear me? I'll finish it." } ],
+  "chairs": [ { "who": "player", "say": "Three chairs. No dust on two of them." } ],
+  "wall": [ { "who": "player", "say": "They called us pigs for years. We called each other worse." } ]
+}

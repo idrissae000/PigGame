@@ -73,3 +73,4 @@ kbd { font: 600 12px/1 var(--body); border: 1px solid currentColor; border-radiu
 @media (max-width: 860px) { .chars, .cols, .achs { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .toast, .obj.new, .nav button { animation: none; transition: none; } }
 .hud.under { visibility: hidden; }
+.subs { bottom: 21vh; } .lbox.on ~ .subs { bottom: 13vh; } .stealth small { white-space: nowrap; }
