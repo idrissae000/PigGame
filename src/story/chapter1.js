@@ -49,7 +49,7 @@ const street = {
     // Scripted loss: cannot die, cannot win.
     const P = g.player; P.minHp = 1; P.noRegen = true; s.objective('Survive'); bark('plaza'); g.audio.ambient({ wind: 0.6, drone: 1, tension: 1 });
     let next = 0; const end = s.time + 55, pts = [[-10, -30], [10, -30], [-11, -66], [11, -66], [0, -69], [-11, -48], [11, -44]];
-    await s.until(() => { if (s.time > next && s.hostiles().length < 15) { next = s.time + 0.8; const [x, z] = pick(pts.filter((p) => dist2D({ x: p[0], z: p[1] }, P.pos) > 8)); s.spawn(pick(['mid', 'mid', 'mid', 'late', 'late']), x, z, { speedMul: 1.25 }); } if (s.time > end) P.hp = Math.max(1, P.hp - 0.8); return P.hp <= 1; });
+    await s.until(() => { if (s.time > next && s.canSpawn(15)) { next = s.time + 0.8; const [x, z] = pick(pts.filter((p) => dist2D({ x: p[0], z: p[1] }, P.pos) > 8)); s.spawn(pick(['mid', 'mid', 'mid', 'late', 'late']), x, z, { speedMul: 1.25 }); } if (s.time > end) P.hp = Math.max(1, P.hp - 0.8); return P.hp <= 1; });
     s.objective(''); g.enemies.forEach((e) => { e.actor.root.visible = false; });
     [[0.4, -47.2, 'zombie'], [-1.6, -47.6, 'zombie'], [2, -48, 'zombie'], [-3, -49, 'zombie'], [0.6, -50, 'zombie']].forEach(([x, z, p], i) => s.actor(g.menuModels[i % 3 === 2 ? 'late' : 'mid'], x, z, 0, p));
     g.hud.pa(null); await s.cutscene(S.overrun); return 'c1_bunker';

@@ -26,7 +26,7 @@ const assault = {
   id: 'c3_assault', chapter: 3, title: 'The Gate', bounds: BOUNDS, seed: 31, env: STORM, rain: true, paTier: 3, start: [-12, -146, Math.PI], ambience: { rain: 0.6, wind: 0.6, drone: 0.7 },
   build(s) { siegeGrounds(s); s.level.cyl('wood', -12, 0, -118, 0.05, 0.07, 1.75); },
   async run(s) {
-    const g = s.game, p = g.profile, head = s.actor(CAST.johnpork, -12, -118, Math.PI, 'idle', 0); for (const b of ['uaL', 'uaR', 'thL', 'thR']) head.bones[b].visible = false; head.bones.torso.geometry = new THREE.BufferGeometry(); head.pose = 'x';
+    const g = s.game, p = g.profile, head = s.actor(CAST.johnpork, -12, -118, Math.PI, 'idle', 0); for (const b of ['uaL', 'uaR', 'thL', 'thR']) head.bones[b].visible = false; s.level.owned.push(head.bones.torso.geometry = new THREE.BufferGeometry()); head.pose = 'x';
     const T = (t, x, z, o) => s.spawn(t, x, z, { tag: 'gate', ...o }); allies(s, -12, -149); const have = g.allies.length;
     if (!p.run.at) {
       s.objective('Reach Fahad’s base'); await s.until(() => g.player.pos.z > -127); await s.cutscene(S.stake); g.player.spawn(-12, -121, Math.PI); g.checkpoint(-10, -122, Math.PI);
@@ -89,7 +89,7 @@ const yoshi = {
     s.lab = L.light(0, 1.6, -18, '#40ff9a', 0, 10);
   },
   async run(s) {
-    const g = s.game, p = g.profile, P = g.player, chair = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: '#241a1e', roughness: 0.5 }); for (const [x, y, z, w, h, d] of [[0, 0.45, 0, 0.9, 0.14, 0.8], [0, 1.15, -0.4, 0.95, 1.5, 0.14], [-0.48, 0.7, 0, 0.12, 0.1, 0.7], [0.48, 0.7, 0, 0.12, 0.1, 0.7], [0, 0.2, 0, 0.14, 0.5, 0.14]]) { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.castShadow = true; chair.add(q); } chair.position.set(0, 0, -6); chair.rotation.y = Math.PI; s.group.add(chair); s.level.owned.push(m);
+    const g = s.game, p = g.profile, P = g.player, chair = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: '#241a1e', roughness: 0.5 }); for (const [x, y, z, w, h, d] of [[0, 0.45, 0, 0.9, 0.14, 0.8], [0, 1.15, -0.4, 0.95, 1.5, 0.14], [-0.48, 0.7, 0, 0.12, 0.1, 0.7], [0.48, 0.7, 0, 0.12, 0.1, 0.7], [0, 0.2, 0, 0.14, 0.5, 0.14]]) { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.castShadow = true; chair.add(q); s.level.owned.push(q.geometry); } chair.position.set(0, 0, -6); chair.rotation.y = Math.PI; s.group.add(chair); s.level.owned.push(m);
     const y = s.actor(CAST.yoshi, 0, -6, Math.PI, 'sit', 0.28), A = { yoshi: y }; let turning = false; s.onTick((dt) => { if (turning && chair.rotation.y > 0) { chair.rotation.y = Math.max(0, chair.rotation.y - dt * 1.8); y.root.rotation.y = chair.rotation.y; } });
     s.hooks = { turn: () => { turning = true; }, load: () => { s.lab.userData.base = 40; potion(s, 0, 1.1, -18.2, '#40ffa0', 1.3); }, gas: () => { let t = 0; s.onTick((dt) => { t += dt; if (t > 0.03) { t = 0; for (let i = 0; i < 3; i++) g.fx.smoke.add({ x: rand(-1, 1), y: 5, z: -21 + rand(-1, 1), vx: rand(-2, 2), vy: rand(-1, 1), vz: rand(-1, 4), drag: 0.5, life: 3, s0: 1, s1: 5, r: 0.35, gr: 0.85, b: 0.6, a: 0.22 }); } }); } };
     readable(s, -4.6, 0.95, 3, 'Read the unsent broadcast', CH.notes.unsent, { term: true, after: () => p.setFlag('unsent') });

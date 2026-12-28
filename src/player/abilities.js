@@ -35,7 +35,7 @@ export class Abilities {
   ralph() { const g = this.game; g.audio.play('neigh'); g.player.crouched = false; g.player.mounted = true; g.weapons.setOverride('polo'); this.horse = horse(); g.gfx.scene.add(this.horse); this.hitCd = new Map(); }
   end() {
     const g = this.game; this.activeT = 0; if (g.weapons?.override) g.weapons.setOverride(null);
-    if (g.player?.mounted) g.player.mounted = false; if (this.horse) { this.horse.removeFromParent(); this.horse = null; } this.aura?.remove(); this.aura = null; if (g.gfx) g.gfx.cold = 0;
+    if (g.player?.mounted) g.player.mounted = false; if (this.horse) { disposeTree(this.horse); this.horse = null; } this.aura?.remove(); this.aura = null; if (g.gfx) g.gfx.cold = 0;
   }
   update(dt) {
     const g = this.game, P = g.player, d = this.def; if (!d) return;
@@ -53,6 +53,8 @@ export class Abilities {
     if (this.activeT <= 0) this.end();
   }
 }
+/** Remove an object that owns its geometry and materials outright. Not for actors or projectiles, which share theirs. */
+export function disposeTree(o) { o.removeFromParent(); o.traverse((q) => { q.geometry?.dispose(); q.material?.dispose(); }); }
 /** Ralph. Built from primitives, loved unconditionally. Faces +z. */
 export function horse() {
   const g = new THREE.Group(), c = new THREE.MeshStandardMaterial({ color: '#5a3520', roughness: 0.7 }), k = new THREE.MeshStandardMaterial({ color: '#17100c', roughness: 0.9 });

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { rand } from '../engine/utils.js';
+import { randInt } from '../engine/utils.js';
+import { LIMITS } from '../engine/gpu.js';
 
 const mt = (c, r = 0.6) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
 const MESH = {
@@ -9,14 +10,19 @@ const MESH = {
   bullet: () => { const q = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.4, 0.5) })); q.scale.z = 7; return q; },
   can: () => new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 10), mt('#9a9f9a', 0.3)),
   cleaver: () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.75), mt('#9aa0a4', 0.25)); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4), mt('#4a3222')); s.rotation.x = Math.PI / 2; s.position.z = 0.55; g.add(b, s); return g; },
-  food: () => { const q = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), mt(['#b5502a', '#c9a23c', '#6a8a30'][Math.floor(rand(3))])); q.scale.y = 0.75; return q; },
+  food: (i) => { const q = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), mt(['#b5502a', '#c9a23c', '#6a8a30'][i])); q.scale.y = 0.75; return q; },
 };
+/* One template per kind, cloned per shot. Clones share geometry and materials, so shooting uploads nothing and never
+   makes three.js throw away and recompile a shader. Templates live as long as the page; do not dispose them. */
+const templates = {};
+function make(kind) { const i = kind === 'food' ? randInt(0, 2) : 0; return (templates[kind + i] ||= MESH[kind](i)).clone(); }
 
 export class Projectiles {
   constructor(game) { this.game = game; this.list = []; }
   /** o: { mesh, pos, vel, gravity, owner:'player'|'enemy', dmg, onHit(point, enemy, hit), radius, life, spin, attacker } */
   spawn(o) {
-    const mesh = MESH[o.mesh](); mesh.position.copy(o.pos); mesh.lookAt(o.pos.clone().add(o.vel)); this.game.gfx.scene.add(mesh);
+    while (this.list.length >= LIMITS.projectiles) this.remove(this.list[0]);
+    const mesh = make(o.mesh); mesh.position.copy(o.pos); mesh.lookAt(o.pos.clone().add(o.vel)); this.game.gfx.scene.add(mesh);
     const p = { gravity: 0, life: 5, pad: 0.05, ...o, pos: o.pos.clone(), vel: o.vel.clone(), node: mesh }; this.list.push(p); return p;
   }
   enemyShot(attacker, pos, dir, speed, dmg, o = {}) { return this.spawn({ mesh: 'bullet', pos, vel: dir.clone().multiplyScalar(speed), owner: 'enemy', dmg, attacker, life: 3, ...o }); }
@@ -38,7 +44,7 @@ export class Projectiles {
       if (p.spin) { p.node.rotation.x += p.spin * dt; p.node.rotation.z += p.spin * 0.4 * dt; }
     }
   }
-  remove(p) { p.node.removeFromParent(); p.node.traverse?.((o) => { o.geometry?.dispose(); o.material?.dispose(); }); this.list = this.list.filter((q) => q !== p); }
+  remove(p) { p.node.removeFromParent(); this.list = this.list.filter((q) => q !== p); }
   clear() { [...this.list].forEach((p) => this.remove(p)); }
 }
 /** Segment vs. a standing body's vertical cylinder. */

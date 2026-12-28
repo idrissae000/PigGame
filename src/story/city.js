@@ -81,7 +81,7 @@ export const city = {
     s.onTick((dt) => {
       if (g.cinematic || (spawnT -= dt) > 0) return; spawnT = 5;
       const roam = s.hostiles('roam'); for (const e of roam) if (dist2D(e.pos, P.pos) > 80) { e.corpseT = -1; e.dead = true; e.releaseToken(); }
-      if (roam.length >= (late ? 9 : 7) || dist2D(P.pos, DOOR) < 16) return;
+      if (roam.length >= (late ? 9 : 7) || !s.canSpawn() || dist2D(P.pos, DOOR) < 16) return;
       for (let i = 0; i < 12; i++) { const a = rand(6.28), d = rand(30, 48), x = P.pos.x + Math.cos(a) * d, z = P.pos.z + Math.sin(a) * d; if (Math.abs(x) > 96 || Math.abs(z) > 96 || !s.world.isFree(x, z) || (x > 52 && z < -52) || (x > 56 && z > 58) || g.world.sees({ x, y: 1.6, z }, P.eye())) continue; const n = 1 + Math.floor(rand(3)); for (let k = 0; k < n; k++) s.spawn(pick(table), x + rand(-2, 2), z + rand(-2, 2), { tag: 'roam' }); break; }
     });
 
@@ -151,4 +151,4 @@ export const city = {
   },
 };
 /** Small glowing quest item. */
-export function potion(s, x, y, z, color, size = 1) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * size, 0.12 * size, 0.36 * size, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.6) })); m.position.set(x, y + 0.18 * size, z); s.group.add(m); s.level.owned.push(m.material); return m; }
+export function potion(s, x, y, z, color, size = 1) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * size, 0.12 * size, 0.36 * size, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.6) })); m.position.set(x, y + 0.18 * size, z); s.group.add(m); s.level.owned.push(m.material, m.geometry); return m; }

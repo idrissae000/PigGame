@@ -74,3 +74,5 @@ kbd { font: 600 12px/1 var(--body); border: 1px solid currentColor; border-radiu
 @media (prefers-reduced-motion: reduce) { .toast, .obj.new, .nav button { animation: none; transition: none; } }
 .hud.under { visibility: hidden; }
 .subs { bottom: 21vh; } .lbox.on ~ .subs { bottom: 13vh; } .stealth small { white-space: nowrap; }
+/* Graphics failure notice. Lives outside #ui so nothing in the game can cover it. */
+.gpu-lost { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; padding: 6vw; background: #0c0b0b; color: var(--bone); cursor: default; } .gpu-lost div { max-width: 620px; } .gpu-lost h1 { font: 58px/1 var(--head); margin-bottom: 18px; } .gpu-lost p { font: 18px/1.55 var(--body); color: var(--dim); margin-bottom: 14px; } .gpu-lost .btn { font: 24px var(--head); color: inherit; margin-top: 12px; cursor: pointer; } .gpu-lost .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }

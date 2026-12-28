@@ -4,6 +4,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { GpuGuard, gpuInfo, tierFor } from './gpu.js';
 
 const GradeShader = {
   uniforms: { tDiffuse: { value: null }, time: { value: 0 }, hurt: { value: 0 }, sat: { value: 0.85 }, cold: { value: 0 }, vig: { value: 0.9 } },
@@ -49,6 +50,10 @@ export class Gfx {
   constructor(canvas, settings) {
     this.settings = settings;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.gpu = gpuInfo(r.getContext()); this.scale = 1; this.camPos = new THREE.Vector3();
+    // Integrated graphics start on Low unless the player has chosen otherwise in Settings.
+    if (this.gpu.integrated && !settings.qualityPicked) settings.quality = 'low';
+    this.guard = new GpuGuard(r.getContext(), (stuck) => this.degrade(stuck));
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -77,7 +82,7 @@ export class Gfx {
     this.pmrem = new THREE.PMREMGenerator(r);
     this.time = 0; this.hurt = 0; this.cold = 0; this.showGun = true;
 
-    const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
     this.composer = new EffectComposer(r, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.vmPass = new RenderPass(this.vmScene, this.vmCamera);
@@ -90,18 +95,27 @@ export class Gfx {
     this.composer.addPass(this.grade);
 
     this.applyQuality();
-    addEventListener('resize', () => this.resize());
+    // Each resize reallocates every render target, so wait for the drag to settle.
+    addEventListener('resize', () => { clearTimeout(this.resizeT); this.resizeT = setTimeout(() => this.resize(), 120); });
   }
 
   applyQuality() {
-    const q = this.settings.quality;
-    this.renderer.setPixelRatio(q === 'low' ? 0.75 : Math.min(devicePixelRatio, q === 'high' ? 1.5 : 1));
-    this.sun.castShadow = q !== 'low';
-    this.bloom.enabled = q !== 'low';
+    const t = this.tier = tierFor(this.settings.quality, this.gpu.integrated), sh = this.sun.shadow;
+    this.scale = 1; this.guard.grace();
+    this.sun.castShadow = t.shadow > 0;
+    if (t.shadow && sh.mapSize.x !== t.shadow) { sh.mapSize.set(t.shadow, t.shadow); sh.map?.dispose(); sh.map = null; }
+    this.bloom.enabled = t.bloom;
+    for (const rt of [this.composer.renderTarget1, this.composer.renderTarget2]) if (rt.samples !== t.samples) { rt.samples = t.samples; rt.dispose(); }
     this.resize();
   }
+  /** The GPU is not keeping up: render fewer pixels, then fall back to Low. Picking a quality in Settings undoes it. */
+  degrade(stuck) {
+    if (stuck || this.scale <= 0.65) { if (this.settings.quality !== 'low') { this.settings.quality = 'low'; this.applyQuality(); } if (!stuck) return; this.scale = 0.64; } else this.scale *= 0.8;
+    this.resize(); console.info(`Graphics reduced to keep up: ${this.settings.quality}, ${Math.round(this.scale * 100)}% resolution (${this.gpu.name})`);
+  }
   resize() {
-    const w = innerWidth, h = innerHeight;
+    const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, Math.sqrt(this.tier.pixels / (w * h))) * this.scale);
     this.renderer.setSize(w, h);
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(w, h);
@@ -139,11 +153,11 @@ export class Gfx {
 
   render(dt) {
     this.time += dt;
-    const c = this.camera.getWorldPosition(new THREE.Vector3());
+    const c = this.camera.getWorldPosition(this.camPos);
     this.sky.position.copy(c);
     this.sky.material.uniforms.time.value = this.time;
     // Snap the shadow frustum so shadow edges don't crawl as the player walks.
-    const snap = 76 / 2048 * 8;
+    const snap = 76 / this.sun.shadow.mapSize.x * 8;
     this.sun.target.position.set(Math.round(c.x / snap) * snap, 0, Math.round(c.z / snap) * snap);
     if (this.sunDir) this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, 80);
     const g = this.grade.uniforms;

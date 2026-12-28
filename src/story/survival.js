@@ -32,7 +32,7 @@ export const survival = {
       let t = 0; const total = q.length;
       await s.until(() => {
         const alive = s.hostiles().length; s.objective(`${alive + q.length} of ${total} remaining`);
-        if (q.length && s.time > t && alive < WAVES.maxAlive) { t = s.time + WAVES.spawnGap; const far = SPAWNS.filter((p) => dist2D({ x: p[0], z: p[1] }, g.player.pos) > 18); const [x, z] = pick(far); s.spawn(q.pop(), x + Math.random() * 3 - 1.5, z + Math.random() * 3 - 1.5); }
+        if (q.length && s.time > t && s.canSpawn(WAVES.maxAlive)) { t = s.time + WAVES.spawnGap; const far = SPAWNS.filter((p) => dist2D({ x: p[0], z: p[1] }, g.player.pos) > 18); const [x, z] = pick(far); s.spawn(q.pop(), x + Math.random() * 3 - 1.5, z + Math.random() * 3 - 1.5); }
         return !q.length && !alive;
       });
       g.profile.bestWave = Math.max(g.profile.bestWave, n); g.profile.save(); g.audio.play('level');

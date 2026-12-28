@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import B from './bosses.json';
 import { Enemy } from '../enemies/enemy.js';
-import { CHARACTERS, horse } from '../player/abilities.js';
+import { CHARACTERS, disposeTree, horse } from '../player/abilities.js';
 import { angleDiff, dist2D, rand } from '../engine/utils.js';
 
 export const BOSSES = B;
@@ -16,6 +16,7 @@ export class Boss extends Enemy {
   }
   get dmg() { return this.phase === 2 ? this.def.phase2.damage : this.def.damage; }
   die(i) { this.game.hud.boss(null); this.game.hud.warn(''); this.telegraph?.remove(); super.die(i); this.corpseT = 9999; }
+  dispose() { super.dispose(); this.telegraph?.remove(); if (this.horse) { disposeTree(this.horse); this.horse = null; } }
   stun(t) { if (this.act?.locked) return; this.stunT = Math.max(this.stunT, t * 0.35); }
   cancelAttack() { this.act = null; }
   takeDamage(n, info = {}) {

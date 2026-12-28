@@ -18,7 +18,7 @@ export const DEFAULT_BINDS = {
 
 const DEFAULTS = {
   sensitivity: 1, fov: 75, invertY: false, volume: 0.7, ambience: 0.7,
-  quality: 'high', difficulty: 'normal',
+  quality: 'high', qualityPicked: false, difficulty: 'normal',
 };
 
 export class Settings {

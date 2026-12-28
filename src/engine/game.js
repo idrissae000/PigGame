@@ -2,6 +2,7 @@ import { Settings } from './settings.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { Gfx } from './gfx.js';
+import { LIMITS } from './gpu.js';
 import { Fx } from './fx.js';
 import { Profile } from '../economy/profile.js';
 import { Pickups } from '../economy/pickups.js';
@@ -18,6 +19,7 @@ import ACH from '../story/achievements.json';
 import POSTERS from '../propaganda/posters.json';
 import { Hud } from '../ui/hud.js';
 import { Menus } from '../ui/menus.js';
+import { showGpuPanel } from '../ui/gpulost.js';
 import { angleDiff, clamp, dist2D } from './utils.js';
 
 const UP = { x: 0, y: 1, z: 0 };
@@ -38,8 +40,9 @@ export class Game {
     this.input.onUnlock = () => { if (this.stage && !this.uiOpen && !this.paused && !this.menus.open) this.pause(); };
     addEventListener('blur', () => { if (this.stage && !this.paused && !this.uiOpen && !this.input.forced) this.pause(); });
     // Ctrl is the brief's crouch key and Ctrl+W closes the tab, so ask before leaving mid-game.
-    addEventListener('beforeunload', (e) => { if (this.stage && !this.stage.def.backdrop && !this.input.forced) { this.profile.save(); e.preventDefault(); } });
-    this.last = performance.now(); this.loop = this.loop.bind(this);
+    addEventListener('beforeunload', (e) => { if (this.stage && !this.stage.def.backdrop && !this.input.forced && !this.stopped) { this.profile.save(); e.preventDefault(); } });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.onGpuLost(); });
+    this.last = performance.now(); this.renderDt = 0; this.loop = this.loop.bind(this);
   }
   get world() { return this.stage.world; }
   get character() { return this.stage?.def.survival || !this.profile.run ? this.menus.pickedChar : this.profile.run.character; }
@@ -47,9 +50,18 @@ export class Game {
 
   start() { this.loadBackdrop(); this.menus.show('main'); requestAnimationFrame(this.loop); }
   loop(now) {
-    requestAnimationFrame(this.loop); if (this.manual) return;
+    if (this.stopped) return; requestAnimationFrame(this.loop); if (this.manual) return;
+    const G = this.gfx.guard, back = !!this.stage?.def.backdrop, idle = !back && (this.paused || this.uiOpen);
+    if (!G.due(now, idle ? LIMITS.pausedFps : back ? LIMITS.menuFps : LIMITS.fps)) return;
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
-    this.update(dt); this.gfx.render(dt);
+    this.update(dt); this.renderDt += dt;
+    if (!G.ready(now)) return; // the GPU is behind: keep the game running but do not queue more work
+    this.gfx.render(this.renderDt); this.renderDt = 0; G.submitted(now, !idle && !back);
+  }
+  /** The driver reset or the browser dropped the WebGL context. Stop cleanly, save, and offer a reload on Low. */
+  onGpuLost() {
+    if (this.stopped) return; this.stopped = true; showGpuPanel('lost');
+    this.settings.quality = 'low'; this.settings.save(); this.profile.save(); this.input.unlock(); this.audio.hush(); this.audio.ctx?.suspend();
   }
   update(dt) {
     const s = this.stage; if (!s) return;
@@ -64,6 +76,7 @@ export class Game {
       for (const e of [...this.enemies]) { e.update(dt); if (this.stage !== s) return; }
       for (const a of this.allies) a.update(dt);
       this.enemies = this.enemies.filter((e) => { if ((e.dead || e.cured) && e.corpseT <= 0) { e.dispose(); return false; } return true; });
+      this.capEnemies();
       this.projectiles.update(dt); if (this.stage !== s) return;
       this.pickups.update(dt); this.interaction();
     }
@@ -75,8 +88,17 @@ export class Game {
     this.input.endFrame();
   }
 
+  /** Bounds what enemies cost to draw: the oldest corpses fade early and only the nearest living ones are rendered. */
+  capEnemies() {
+    let extra = -LIMITS.corpses, alive = 0; for (const e of this.enemies) if (!e.dead) alive++; else if (!e.boss && !e.opts.lootable && e.corpseT > 1.5) extra++;
+    if (extra > 0) for (const e of this.enemies.filter((q) => q.dead && !q.boss && !q.opts.lootable && q.corpseT > 1.5).sort((a, b) => a.corpseT - b.corpseT).slice(0, extra)) e.corpseT = 1.5;
+    if (alive <= LIMITS.enemiesDrawn) return;
+    const p = this.player.pos, far = this.enemies.filter((e) => !e.dead && !e.boss && e.actor.root.visible).sort((a, b) => dist2D(a.pos, p) - dist2D(b.pos, p));
+    for (let i = LIMITS.enemiesDrawn; i < far.length; i++) far[i].actor.root.visible = false;
+  }
+
   // ---- stages ----
-  loadBackdrop() { this.teardown(); const d = STAGES.menu; this.stage = new Stage(this, d); this.stage.load(); this.gfx.showGun = false; this.hud.show(false); this.fx.rain.visible = !!d.rain; }
+  loadBackdrop() { this.gfx.guard.grace(); this.teardown(); const d = STAGES.menu; this.stage = new Stage(this, d); this.stage.load(); this.gfx.showGun = false; this.hud.show(false); this.fx.rain.visible = !!d.rain; }
   teardown() {
     const s = this.stage; this.stage = null; if (s) s.dispose();
     this.enemies.forEach((e) => e.dispose()); this.allies.forEach((a) => a.dispose?.()); this.enemies = []; this.allies = []; this.shooters = 0;
@@ -85,7 +107,7 @@ export class Game {
   /** Load a stage and run its script; the script's return value is the next stage id. */
   loadStage(id, fresh = true) {
     const def = STAGES[id]; if (!def) throw new Error('No stage ' + id);
-    this.abilities.reset(); this.teardown(); this.hud.resetStage(); this.hud.show(true);
+    this.gfx.guard.grace(); this.abilities.reset(); this.teardown(); this.hud.resetStage(); this.hud.show(true);
     const p = this.profile, run = p.run, s = this.stage = new Stage(this, def); this.stats = {}; this.lures = def.lures ?? 5;
     this.player.reset(); s.load();
     // Weapons: either the player's own (ammo persists) or a loadout fixed by the scene.
@@ -106,7 +128,7 @@ export class Game {
   survival() { this.beginPlay(() => this.loadStage('survival')); }
   async beginPlay(fn) { this.audio.start(); this.menus.hide(); await this.input.lock(); this.input.flush(); fn(); if (!this.input.active) this.pause(); }
   toMenu() { this.profile.save(); this.uiOpen = false; this.paused = true; this.abilities.reset(); this.input.unlock(); this.audio.hush(); this.loadBackdrop(); this.menus.show('main'); }
-  pause() { if (this.paused) return; this.paused = true; this.input.unlock(); this.audio.hush(); this.menus.show('pause'); }
+  pause() { if (this.paused || this.stopped) return; this.paused = true; this.input.unlock(); this.audio.hush(); this.menus.show('pause'); }
   async resume() { this.menus.hide(); this.audio.start(); const ok = await this.input.lock(); if (!ok && !this.input.active) { this.menus.show('pause', 'Your browser needs a moment before it recaptures the mouse. Click Resume again.'); return; } this.input.flush(); this.paused = false; this.last = performance.now(); }
   /** Open a blocking menu (vendor, note) over gameplay. Resolves when closed. */
   openUi(name, arg) { this.uiOpen = true; this.input.unlock(); return new Promise((ok) => { this.uiDone = ok; this.menus.show(name, arg); }); }
@@ -166,5 +188,5 @@ export class Game {
     this.hud.toast(d.name, 'good');
   }
   readNote(title, text, term = false) { return this.openUi('note', { title, text, term }); }
-  checkLore() { const r = this.profile.run; if (r && r.posters.length >= POSTERS.length && Object.keys(BROADCASTS.scripted).every((b) => r.broadcasts.includes(b)) && !this.profile.goldSkin) { this.profile.goldSkin = true; this.profile.achieve('lore_hunter'); this.weapons.models = {}; const c = this.weapons.cur; if (this.weapons.vm) this.weapons.vm.visible = false; this.weapons.cur = null; this.weapons.select(c); this.hud.toast('Unlocked: Gilded weapon finish', 'good'); this.profile.save(); } }
+  checkLore() { const r = this.profile.run; if (r && r.posters.length >= POSTERS.length && Object.keys(BROADCASTS.scripted).every((b) => r.broadcasts.includes(b)) && !this.profile.goldSkin) { this.profile.goldSkin = true; this.profile.achieve('lore_hunter'); const c = this.weapons.cur; this.weapons.clearModels(); this.weapons.cur = null; this.weapons.select(c); this.hud.toast('Unlocked: Gilded weapon finish', 'good'); this.profile.save(); } }
 }

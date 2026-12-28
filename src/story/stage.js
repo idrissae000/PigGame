@@ -4,6 +4,7 @@ import { Level } from '../engine/level.js';
 import { Actor } from '../enemies/models.js';
 import { Enemy } from '../enemies/enemy.js';
 import { dist2D } from '../engine/utils.js';
+import { LIMITS } from '../engine/gpu.js';
 
 export class StageAbort extends Error {}
 
@@ -18,7 +19,7 @@ export class Stage {
     this.group = new Group(); game.gfx.scene.add(this.group);
     this.world = new World(def.bounds); this.level = new Level(this.world, def.seed || 7);
   }
-  load() { this.def.build(this); this.group.add(this.level.finish()); this.game.gfx.setEnvironment(this.def.env); this.game.audio.ambient(this.def.ambience || {}); }
+  load() { this.level.maxLights = this.game.gfx.tier.lights; this.def.build(this); this.group.add(this.level.finish()); this.game.gfx.setEnvironment(this.def.env); this.game.audio.ambient(this.def.ambience || {}); }
 
   // ---- script timing ----
   until(fn) { if (this.aborted) return Promise.reject(new StageAbort()); return new Promise((ok, no) => this.waits.push({ fn, ok, no })); }
@@ -38,6 +39,8 @@ export class Stage {
 
   // ---- content helpers ----
   spawn(type, x, z, opts) { const p = opts?.y ? { x, z } : this.world.nearestFree(x, z); const e = new Enemy(this.game, type, p.x, p.z, opts); this.game.enemies.push(e); return e; }
+  /** Every repeating spawner must check this, so no script can fill a level without limit. */
+  canSpawn(max = LIMITS.hostiles) { return this.hostiles().length < Math.min(max, LIMITS.hostiles); }
   /** Non-combat character. */
   actor(spec, x, z, yaw = 0, pose = 'idle', y = 0) {
     const a = new Actor(spec); a.root.position.set(x, y, z); a.root.rotation.y = yaw; a.pose = pose; a.blend = 60; a.update(0.2); a.blend = 9; a.home = pose;

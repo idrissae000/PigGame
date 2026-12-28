@@ -17,6 +17,8 @@ export class Weapons {
     if (this.vm) this.vm.visible = false;
     this.select(this.ids[0]);
   }
+  /** Drop cached view models (the gilded finish rebuilds them). Their materials are shared, so only geometry goes. */
+  clearModels() { for (const m of Object.values(this.models)) { m.removeFromParent(); m.traverse((o) => o.geometry?.dispose()); } this.models = {}; this.vm = null; }
   add(id, equip = true) { if (!this.ids.includes(id)) { this.ids.push(id); this.ids.sort((a, b) => order(a) - order(b)); } this.state[id] ||= fresh(id); if (equip) this.select(id); }
   get def() { return W[this.cur]; }
   get ammo() { return this.state[this.cur]; }

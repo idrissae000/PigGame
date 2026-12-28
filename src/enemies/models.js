@@ -90,6 +90,10 @@ const POSES = {
 };
 const BONES = ['torso', 'head', 'uaL', 'uaR', 'faL', 'faR', 'thL', 'thR', 'shL', 'shR'];
 
+/* Actor materials are recycled instead of disposed. Disposing the last one makes three.js delete the shader, and the
+   next enemy would then stall the GPU recompiling it. The list never outgrows the most actors ever alive at once. */
+const spareMats = [];
+
 export class Actor {
   constructor(spec) {
     const k = JSON.stringify({ ...spec, eye: 0, scale: 0 });
@@ -99,7 +103,7 @@ export class Actor {
     this.root = new THREE.Group();
     this.body = new THREE.Group(); this.root.add(this.body);
     this.scale = spec.scale || 1; this.root.scale.setScalar(this.scale);
-    this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
+    this.mat = spareMats.pop() || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
     this.bones = {};
     const pos = { ...REST, uaL: [0.235 * wide, 0.5, 0], uaR: [-0.235 * wide, 0.5, 0], thL: [0.095 * wide, 0.9, 0], thR: [-0.095 * wide, 0.9, 0] };
     const parent = { torso: 'body', head: 'torso', uaL: 'torso', uaR: 'torso', faL: 'uaL', faR: 'uaR', thL: 'body', thR: 'body', shL: 'thL', shR: 'thR' };
@@ -126,5 +130,5 @@ export class Actor {
     this.flashT -= dt;
     if (this.flashT > 0) this.mat.emissive.setRGB(0.55, 0.12, 0.08); else this.mat.emissive.copy(this.glow);
   }
-  dispose() { this.root.removeFromParent(); this.mat.dispose(); }
+  dispose() { if (this.gone) return; this.gone = true; this.root.removeFromParent(); this.mat.emissive.setRGB(0, 0, 0); spareMats.push(this.mat); }
 }

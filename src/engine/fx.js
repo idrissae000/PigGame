@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { rand } from './utils.js';
+import { LIMITS } from './gpu.js';
 
-const VERT = `attribute float size; attribute vec4 col; varying vec4 vc;
-  void main(){ vc=col; vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=min(size*620./max(.1,-mv.z),420.); gl_Position=projectionMatrix*mv; }`;
+// Sprite sizes are fractions of screen height, so lowering the resolution really does shade fewer pixels.
+const SIZE = 0.5, SIZE_MAX = 0.32;
+const VERT = `uniform float px; attribute float size; attribute vec4 col; varying vec4 vc;
+  void main(){ vc=col; vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=px*min(size*${SIZE.toFixed(2)}/max(.1,-mv.z),${SIZE_MAX.toFixed(2)}); gl_Position=projectionMatrix*mv; }`;
 const FRAG = `varying vec4 vc; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.15,d)*vc.a; if(a<.004) discard; gl_FragColor=vec4(vc.rgb,a);
   }`;
 
@@ -14,26 +17,34 @@ class Particles {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     g.setAttribute('size', new THREE.BufferAttribute(new Float32Array(n), 1));
     g.setAttribute('col', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
-    this.mesh = new THREE.Points(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    this.mesh = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { px: { value: 720 } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = additive ? 3 : 2;
     scene.add(this.mesh);
   }
   add(o) { Object.assign(this.p[this.i], { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, drag: 0, s0: 0.1, s1: 0, r: 1, gr: 1, b: 1, a: 1, max: o.life }, o); this.i = (this.i + 1) % this.n; }
-  update(dt) {
-    const P = this.geo.attributes.position.array, S = this.geo.attributes.size.array, C = this.geo.attributes.col.array;
-    for (let i = 0; i < this.n; i++) {
-      const q = this.p[i];
-      if (q.life <= 0) { S[i] = 0; C[i * 4 + 3] = 0; continue; }
+  /** view: { p, d, h, aspect, fill }. Only live, on-screen particles are sent, and only until `fill` screens are covered. */
+  update(dt, view) {
+    const P = this.geo.attributes.position.array, S = this.geo.attributes.size.array, C = this.geo.attributes.col.array, { p: cam, d: dir } = view;
+    let i = 0, cover = 0;
+    for (const q of this.p) {
+      if (q.life <= 0) continue;
       q.life -= dt;
       const k = 1 - Math.max(0, q.life) / q.max, f = Math.exp(-q.drag * dt);
       q.vx *= f; q.vy = q.vy * f - q.g * dt; q.vz *= f;
       q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
       if (q.g > 0 && q.y < 0.02) { q.y = 0.02; q.vx *= 0.3; q.vz *= 0.3; q.vy = 0; }
+      const size = q.s0 + (q.s1 - q.s0) * k, z = (q.x - cam.x) * dir.x + (q.y - cam.y) * dir.y + (q.z - cam.z) * dir.z;
+      if (z < 0.05) continue;
+      const s = Math.min(size * SIZE / Math.max(0.1, z), SIZE_MAX), area = s * s / view.aspect;
+      if (cover + area > view.fill) continue;
+      cover += area;
       P[i * 3] = q.x; P[i * 3 + 1] = q.y; P[i * 3 + 2] = q.z;
-      S[i] = q.s0 + (q.s1 - q.s0) * k;
+      S[i] = size;
       C[i * 4] = q.r; C[i * 4 + 1] = q.gr; C[i * 4 + 2] = q.b; C[i * 4 + 3] = q.a * Math.min(1, (1 - k) * 2.5) * Math.min(1, k * 14 + 0.3);
+      i++;
     }
-    for (const a of ['position', 'size', 'col']) this.geo.attributes[a].needsUpdate = true;
+    this.cover = cover; this.geo.setDrawRange(0, i); this.mesh.visible = i > 0; this.mesh.material.uniforms.px.value = view.h;
+    if (i) for (const a of ['position', 'size', 'col']) this.geo.attributes[a].needsUpdate = true;
   }
   clear() { this.p.forEach((q) => { q.life = 0; }); }
 }
@@ -52,7 +63,9 @@ export class Fx {
     const dg = new THREE.PlaneGeometry(1, 1);
     this.decals = new THREE.InstancedMesh(dg, new THREE.MeshBasicMaterial({ color: 0x080606, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, map: dot() }), 160);
     this.decals.frustumCulled = false; this.di = 0; s.add(this.decals);
-    this.rings = [];
+    this.rings = []; this.ringMats = [];
+    this.ringGeo = { edge: new THREE.RingGeometry(0.94, 1, 56), disc: new THREE.CircleGeometry(1, 48) };
+    this.view = { p: new THREE.Vector3(), d: new THREE.Vector3(), h: 720, aspect: 1, fill: 1 };
     this.buildRain(s);
     this.clear();
   }
@@ -105,11 +118,13 @@ export class Fx {
   }
   /** Ground telegraph. fill grows 0→1 over dur when fill=true, otherwise the ring expands outwards. */
   ring(pos, radius, dur, color = 0xff2222, mode = 'fill') {
-    const g = new THREE.Group(), mk = (geo, op) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 })); m.rotation.x = -Math.PI / 2; g.add(m); return m; };
-    const edge = mk(new THREE.RingGeometry(0.94, 1, 56), 0.95), disc = mk(new THREE.CircleGeometry(1, 48), mode === 'fill' ? 0.3 : 0);
+    while (this.rings.length >= LIMITS.rings) this.rings[0].remove();
+    // Geometry is shared and materials are recycled, so rings allocate nothing on the GPU after the first few.
+    const g = new THREE.Group(), mk = (geo, op) => { const mt = this.ringMats.pop() || new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }); mt.color.set(color); mt.opacity = op; const m = new THREE.Mesh(geo, mt); m.rotation.x = -Math.PI / 2; g.add(m); return m; };
+    const edge = mk(this.ringGeo.edge, 0.95), disc = mk(this.ringGeo.disc, mode === 'fill' ? 0.3 : 0);
     g.position.set(pos.x, (pos.y || 0) + 0.06, pos.z); g.scale.setScalar(mode === 'wave' ? 0.1 : radius);
     this.gfx.scene.add(g);
-    const h = { t: 0, g, remove: () => { g.removeFromParent(); g.children.forEach((c) => { c.geometry.dispose(); c.material.dispose(); }); this.rings = this.rings.filter((q) => q !== h); } };
+    const h = { t: 0, g, remove: () => { if (h.gone) return; h.gone = true; g.removeFromParent(); this.ringMats.push(edge.material, disc.material); this.rings = this.rings.filter((q) => q !== h); } };
     h.update = (dt) => { h.t += dt; const k = Math.min(1, h.t / dur); if (mode === 'wave') { g.scale.setScalar(0.1 + radius * k); edge.material.opacity = 1 - k; } else disc.scale.setScalar(k); if (h.t >= dur) h.remove(); };
     this.rings.push(h);
     return h;
@@ -125,7 +140,8 @@ export class Fx {
         if (Math.random() < 0.14) this.smoke.add({ x: f.x, y: f.y + 1.2 * s, z: f.z, vx: 0.5, vy: rand(1.2, 2), vz: 0, life: rand(2, 3.5), s0: 0.6 * s, s1: 2.6 * s, r: 0.06, gr: 0.06, b: 0.065, a: 0.4 });
       }
     }
-    this.add.update(dt); this.smoke.update(dt);
+    const v = this.view, cv = this.gfx.renderer.domElement; v.p.copy(camPos); this.gfx.camera.getWorldDirection(v.d); v.h = cv.height; v.aspect = cv.width / cv.height; v.fill = this.gfx.tier.fill;
+    this.add.update(dt, v); this.smoke.update(dt, v);
     for (const m of this.tracers) if (m.visible) { m.userData.life -= dt; m.material.opacity = Math.max(0, m.userData.life / m.userData.max); if (m.userData.life <= 0) m.visible = false; }
     for (const l of this.lights) l.intensity = l.intensity < 0.2 ? 0 : l.intensity * Math.exp(-14 * dt);
     [...this.rings].forEach((r) => r.update(dt));

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { rand } from '../engine/utils.js';
+import { LIMITS } from '../engine/gpu.js';
 
 const G = { bacon: new THREE.BoxGeometry(0.34, 0.035, 0.1, 6, 1, 1), ammo: new THREE.BoxGeometry(0.24, 0.16, 0.16) };
 { const p = G.bacon.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Math.sin(p.getX(i) * 26) * 0.025); G.bacon.computeVertexNormals(); }
@@ -8,7 +9,7 @@ const M = { bacon: new THREE.MeshStandardMaterial({ color: '#d8604c', roughness:
 /** Dropped loot. Drifts to the player when close. */
 export class Pickups {
   constructor(game) { this.game = game; this.list = []; }
-  drop(kind, pos, amount) { const m = new THREE.Mesh(G[kind], M[kind]); m.position.set(pos.x + rand(-0.5, 0.5), 0.9, pos.z + rand(-0.5, 0.5)); m.castShadow = true; this.game.gfx.scene.add(m); this.list.push({ kind, m, amount, t: 0, base: pos.y || 0, vy: 2.5 }); }
+  drop(kind, pos, amount) { if (this.list.length >= LIMITS.pickups) this.evict(); const m = new THREE.Mesh(G[kind], M[kind]); m.position.set(pos.x + rand(-0.5, 0.5), 0.9, pos.z + rand(-0.5, 0.5)); m.castShadow = true; this.game.gfx.scene.add(m); this.list.push({ kind, m, amount, t: 0, base: pos.y || 0, vy: 2.5 }); }
   update(dt) {
     const g = this.game, P = g.player;
     for (const p of [...this.list]) {
@@ -21,5 +22,7 @@ export class Pickups {
   collect(p) { const g = this.game; g.audio.play(p.kind); if (p.kind === 'bacon') g.profile.addBacon(p.amount); else { g.weapons.refill(p.amount); g.hud.toast('Ammo +' + Math.round(p.amount * 100) + '%'); } }
   /** Bank anything left on the ground (stage exits), so bacon is never lost. */
   clear(bank = true) { for (const p of [...this.list]) { if (bank && p.kind === 'bacon') this.game.profile.addBacon(p.amount); this.remove(p); } }
+  /** Make room by dropping the oldest item. Bacon is banked, so nothing earned is lost. */
+  evict() { const p = this.list[0]; if (p.kind === 'bacon') this.game.profile.addBacon(p.amount); this.remove(p); }
   remove(p) { p.m.removeFromParent(); this.list = this.list.filter((q) => q !== p); }
 }

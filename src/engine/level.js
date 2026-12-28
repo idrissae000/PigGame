@@ -198,7 +198,7 @@ export class Level {
   }
 
   finish() {
-    this.pool = Array.from({ length: Math.min(this.poolSize || LIGHT_POOL, this.virtual?.length || 0) }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); this.group.add(l); return l; });
+    this.pool = Array.from({ length: Math.min(this.poolSize || LIGHT_POOL, this.maxLights ?? Infinity, this.virtual?.length || 0) }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); this.group.add(l); return l; });
     for (const [k, geos] of this.batches) {
       const name = k.replace('|ns', ''), mesh = new THREE.Mesh(mergeGeometries(geos), mat(name));
       const glow = name.startsWith('glow:') || name === 'glass';
