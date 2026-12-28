@@ -14,6 +14,15 @@ export class Boss extends Enemy {
   constructor(game, key, def, x, z, opts = {}) {
     super(game, key, x, z, { ...opts, def }); this.boss = true; this.phase = 1; this.act = null; this.lastUse = {}; this.cool = 1.6; this.display = def.name; this.rounds = def.attacks.hose?.rounds; this.opts.def = def;
   }
+  /** Speeds up everything a boss does: windups, recoveries, cooldowns, turning and the animation itself. */
+  get tempo() { return this.def.tempo?.[this.phase - 1] || 1; }
+  turn(yaw, dt, rate = 7) { super.turn(yaw, dt, rate * this.tempo); }
+  /** A parry breaks the attack outright and leaves the boss open. */
+  onParried() {
+    const g = this.game; if (this.dead || this.shifting) return;
+    if (this.act) { this.lastUse[this.act.name] = this.t; this.act = null; } this.lift = 0; this.telegraph?.remove(); g.hud.warn('');
+    this.stunT = Math.max(this.stunT, 1.5); this.parryStun = true; this.cool = 0.5; g.fx.ring(this.pos, 4, 0.35, 0x99ccff, 'wave'); g.fx.burst(this.head(), 20, { speed: 4, g: 2, color: [1.6, 2.2, 3], life: 0.5, size: 0.08 });
+  }
   get dmg() { return this.phase === 2 ? this.def.phase2.damage : this.def.damage; }
   die(i) { this.game.hud.boss(null); this.game.hud.warn(''); this.telegraph?.remove(); super.die(i); this.corpseT = 9999; }
   dispose() { super.dispose(); this.telegraph?.remove(); if (this.horse) { disposeTree(this.horse); this.horse = null; } }
@@ -24,14 +33,14 @@ export class Boss extends Enemy {
     return super.takeDamage(n, info);
   }
   enterPhase2() { this.phase = 2; this.frostT = 0; this.shifting = false; this.invulnerable = false; this.hp = this.maxHp = this.def.phase2.hp; this.display = this.def.phase2.name; this.actor.glow.setRGB(0.16, 0.02, 0.01); this.cool = 1; }
-  update(dt) { super.update(dt); if (!this.dead) this.game.hud.boss({ name: this.display, hp: this.hp, maxHp: this.maxHp }); }
+  update(dt) { this.actor.rate = this.tempo; super.update(dt); if (!this.dead) this.game.hud.boss({ name: this.display, hp: this.hp, maxHp: this.maxHp }); }
 
   think(dt) {
-    const g = this.game, p = this.target = g.player, dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z, d = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
-    this.cool -= dt; this.t += dt;
+    const g = this.game, p = this.target = g.player, dx = p.pos.x - this.pos.x, dz = p.pos.z - this.pos.z, d = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), k = this.tempo;
+    this.cool -= dt * k; this.t += dt * k;
     if (p.dead) { this.actor.pose = 'menace'; this.vel.set(0, 0, 0); this.actor.speed = 0; return; }
     this.los = g.world.sees(this.head(this.eye), p.eye());
-    if (this.act) { const a = this.act; a.t += dt; if (this[a.name](dt, a.spec, d, yaw, a)) { this.act = null; this.cool = a.spec.cooldown * (this.phase === 2 ? 0.75 : 1); this.lastUse[a.name] = this.t; g.hud.warn(''); } this.applyMove(dt); return; }
+    if (this.act) { const a = this.act; a.t += dt * k; if (this[a.name](dt, a.spec, d, yaw, a)) { this.act = null; this.cool = Math.random() < (a.spec.combo || 0) ? 0.05 : a.spec.cooldown * (this.phase === 2 ? 0.75 : 1); this.lastUse[a.name] = this.t; g.hud.warn(''); } this.applyMove(dt); return; }
     this.actor.pose = 'idle';
     if (this.cool <= 0) { const name = this.pick(d); if (name) { this.act = { name, spec: this.def.attacks[name], t: 0, n: 0 }; return; } }
     if (d > this.def.range * 0.8) { const n = this.los ? null : g.world.flowNext(this.pos.x, this.pos.z), tx = n ? n.x - this.pos.x : dx, tz = n ? n.z - this.pos.z : dz; this.turn(Math.atan2(tx, tz), dt, 5); this.step(tx, tz, this.def.speed * (this.phase === 2 ? 1.25 : 1), dt); } else { this.turn(yaw, dt, 5); this.vel.multiplyScalar(Math.exp(-8 * dt)); }
@@ -52,7 +61,7 @@ export class Boss extends Enemy {
   }
   lunge(dt, a, d, yaw, s) {
     if (s.t < a.windup) { this.still(dt); this.actor.pose = 'heave'; this.turn(yaw, dt, 6); if (!s.cue) { s.cue = 1; this.game.audio.play('roar', { pos: this.pos, vol: 0.7 }); } return false; }
-    if (s.t < a.windup + 0.75 && !s.hit) { this.actor.pose = 'zombie'; this.vel.set(Math.sin(this.yaw) * a.speed, 0, Math.cos(this.yaw) * a.speed); if (d < this.radius + 1.3) { s.hit = true; this.strike(this.target, this.dmg, 9); } return false; }
+    if (s.t < a.windup + 0.75 && !s.hit) { this.actor.pose = 'zombie'; this.vel.set(Math.sin(this.yaw) * a.speed * this.tempo, 0, Math.cos(this.yaw) * a.speed * this.tempo); if (d < this.radius + 1.3) { s.hit = true; this.strike(this.target, this.dmg, 9); } return false; }
     this.still(dt); this.actor.pose = 'strike'; return s.t > a.windup + 1.15;
   }
 
@@ -62,16 +71,16 @@ export class Boss extends Enemy {
     if (!s.hit) { s.hit = true; const o = this.hands(), v = this.target.eye().clone(); v.y -= 0.4; v.sub(o).normalize(); this.game.projectiles.enemyShot(this, o, v, a.speed, this.dmg * this.dmgScale(), { mesh: 'cleaver', spin: 18, pad: 0.25 }); this.game.audio.play('swing', { pos: this.pos, vol: 2 }); } return s.t > a.windup + 0.4;
   }
   bellySlam(dt, a, d, yaw, s) {
-    const g = this.game; s.locked = true; this.still(dt); const cue = a.windup - 0.42;
-    if (!s.ring) { s.ring = this.telegraph = g.fx.ring(this.pos, 16, a.windup, 0x66ccff, 'fill'); g.audio.play('roar', { pos: this.pos }); }
+    const g = this.game; s.locked = true; this.still(dt); const cue = a.windup - 0.42 * this.tempo; // the cue is always 0.42 real seconds
+    if (!s.ring) { s.ring = this.telegraph = g.fx.ring(this.pos, 16, a.windup / this.tempo, 0x66ccff, 'fill'); g.audio.play('roar', { pos: this.pos }); }
     if (s.t < a.windup) { this.actor.pose = s.t > a.windup * 0.75 ? 'prone' : 'slamup'; const k = Math.max(0, (s.t - a.windup * 0.35) / (a.windup * 0.65)); this.lift = Math.sin(k * Math.PI) * 3.4; g.hud.warn(s.t > cue ? `PARRY NOW  [${g.input.label('block')}]` : 'BELLY SLAM'); return false; }
     this.lift = 0; this.actor.pose = 'prone';
-    if (!s.hit) { s.hit = true; g.hud.warn(''); g.audio.play('slam'); g.player.shake(0.8); for (let i = 0; i < 3; i++) g.fx.ring(this.pos, 40, 0.7 + i * 0.15, 0xffaa66, 'wave'); g.fx.puff(this.pos, 26, [0.35, 0.32, 0.28], 2.4, 0.5); const r = g.player.takeDamage(a.damage[this.phase - 1] * this.dmgScale(), { from: this.pos, attacker: this, unblockable: true }); if (r === 'parried') { s.dazed = 1.6; g.hud.toast('Fahad is winded', 'good'); } }
-    if (s.dazed) this.actor.pose = 'stunned'; return s.t > a.windup + 0.6 + (s.dazed || 0);
+    if (!s.hit) { s.hit = true; g.hud.warn(''); g.audio.play('slam'); g.player.shake(0.8); for (let i = 0; i < 3; i++) g.fx.ring(this.pos, 40, 0.7 + i * 0.15, 0xffaa66, 'wave'); g.fx.puff(this.pos, 26, [0.35, 0.32, 0.28], 2.4, 0.5); const r = g.player.takeDamage(a.damage[this.phase - 1] * this.dmgScale(), { from: this.pos, attacker: this, unblockable: true }); for (const q of g.allies) if (dist2D(q.pos, this.pos) < 16) q.takeDamage(a.damage[this.phase - 1]); if (r === 'parried') { this.onParried(); this.stunT = 2.2; g.hud.toast('Fahad is stunned', 'good'); } }
+    return s.t > a.windup + 0.6;
   }
   vomit(dt, a, d, yaw, s) {
     const g = this.game; this.still(dt); this.actor.pose = 'heave';
-    if (!s.zone) { s.zone = g.player.pos.clone().setY(0.02); this.telegraph = g.fx.ring(s.zone, a.radius, a.windup, 0xff1a10, 'fill'); g.audio.play('burp', { pos: this.pos }); }
+    if (!s.zone) { s.zone = g.player.pos.clone().setY(0.02); this.telegraph = g.fx.ring(s.zone, a.radius, a.windup / this.tempo, 0xff1a10, 'fill'); g.audio.play('burp', { pos: this.pos }); }
     this.turn(Math.atan2(s.zone.x - this.pos.x, s.zone.z - this.pos.z), dt, 6);
     if (s.t < a.windup) { g.hud.warn(dist2D(g.player.pos, s.zone) < a.radius ? 'GET OUT OF THE RED' : ''); return false; }
     if (!s.hit) { s.hit = true; g.hud.warn(''); const o = this.hands(); for (let i = 0; i < 46; i++) { const k = 1.1; g.fx.smoke.add({ x: o.x, y: o.y, z: o.z, vx: (s.zone.x - o.x) / k + rand(-2, 2), vy: 4 + rand(-1, 1.5), vz: (s.zone.z - o.z) / k + rand(-2, 2), g: 9, life: 1.1, s0: 0.35, s1: 0.7, r: 0.4, gr: 0.48, b: 0.1, a: 0.85 }); } g.fx.puff(s.zone, 24, [0.38, 0.45, 0.1], 2.2, 0.6); g.audio.play('slam', { vol: 0.6 }); if (dist2D(g.player.pos, s.zone) < a.radius && g.player.pos.y < 1.5) g.player.takeDamage(a.damage * this.dmgScale(), { from: this.pos, unblockable: true, parryable: false }); }
@@ -79,9 +88,9 @@ export class Boss extends Enemy {
   }
   groundSlams(dt, a, d, yaw, s) {
     const g = this.game; this.still(dt); this.turn(yaw, dt, 5); const cyc = s.t % a.windup, i = Math.floor(s.t / a.windup);
-    if (i >= s.n && s.n < a.count) { s.n++; const at = g.player.pos.clone().addScaledVector(g.player.vel, 0.25).setY(0.02); s.pend = [...(s.pend || []), { at, t: s.t + a.windup }]; g.fx.ring(at, a.radius, a.windup, 0xff6a20, 'fill'); }
+    if (i >= s.n && s.n < a.count) { s.n++; const at = g.player.pos.clone().addScaledVector(g.player.vel, 0.25).setY(0.02); s.pend = [...(s.pend || []), { at, t: s.t + a.windup }]; g.fx.ring(at, a.radius, a.windup / this.tempo, 0xff6a20, 'fill'); }
     this.actor.pose = cyc < a.windup * 0.7 ? 'slamup' : 'strike';
-    for (const q of [...(s.pend || [])]) if (s.t >= q.t) { s.pend.splice(s.pend.indexOf(q), 1); g.audio.play('slam', { pos: q.at, vol: 0.7 }); g.fx.puff(q.at, 14, [0.35, 0.32, 0.28], 2, 0.5); g.fx.ring(q.at, a.radius, 0.35, 0xffaa66, 'wave'); g.player.shake(0.3); if (dist2D(g.player.pos, q.at) < a.radius && g.player.pos.y < 1) g.player.takeDamage(a.damage * this.dmgScale(), { from: q.at, attacker: this }); }
+    for (const q of [...(s.pend || [])]) if (s.t >= q.t) { s.pend.splice(s.pend.indexOf(q), 1); g.audio.play('slam', { pos: q.at, vol: 0.7 }); g.fx.puff(q.at, 14, [0.35, 0.32, 0.28], 2, 0.5); g.fx.ring(q.at, a.radius, 0.35, 0xffaa66, 'wave'); g.player.shake(0.3); if (dist2D(g.player.pos, q.at) < a.radius && g.player.pos.y < 1 && g.player.takeDamage(a.damage * this.dmgScale(), { from: q.at, attacker: this }) === 'parried') this.onParried(); }
     return s.t > a.windup * (a.count + 1) + 0.1;
   }
   throwFood(dt, a, d, yaw, s) {
@@ -100,7 +109,7 @@ export class Boss extends Enemy {
   }
   burp(dt, a, d, yaw, s) {
     const g = this.game, P = g.player; this.still(dt); this.turn(yaw, dt, 5); this.actor.pose = s.t < a.windup ? 'windup' : 'heave'; if (s.t < a.windup) { g.hud.warn(s.t > a.windup - 0.42 ? `PARRY NOW  [${g.input.label('block')}]` : 'BREAK LINE OF SIGHT'); if (!s.cue) { s.cue = 1; this.telegraph = g.fx.ring(this.pos, 10, a.windup, 0x9fe06a, 'fill'); } return false; }
-    if (!s.hit) { s.hit = true; g.hud.warn(''); g.audio.play('burp'); g.player.shake(0.6); for (let i = 0; i < 3; i++) g.fx.ring(this.pos, a.radius, 0.8 + i * 0.15, 0x9fe06a, 'wave'); if (this.los && d < a.radius && P.invulnT <= 0 && P.takeDamage(30, { from: this.pos, attacker: this, unblockable: true }) !== 'parried') { P.stunned = a.stun; g.hud.toast('Stunned', 'bad'); } } return s.t > a.windup + 0.4;
+    if (!s.hit) { s.hit = true; g.hud.warn(''); g.audio.play('burp'); g.player.shake(0.6); for (let i = 0; i < 3; i++) g.fx.ring(this.pos, a.radius, 0.8 + i * 0.15, 0x9fe06a, 'wave'); const r = this.los && d < a.radius ? P.takeDamage(30, { from: this.pos, attacker: this, unblockable: true }) : 'miss'; if (r === 'parried') this.onParried(); else if (r === true) { P.stunned = a.stun; g.hud.toast('Stunned', 'bad'); } } return s.t > a.windup + 0.4;
   }
   ride(dt, a, d, yaw, s) {
     if (s.t < a.windup) { this.still(dt); this.turn(yaw, dt, 8); if (!s.cue) { s.cue = 1; this.game.audio.play('neigh', { pos: this.pos }); } return false; }

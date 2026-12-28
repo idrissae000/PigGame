@@ -98,7 +98,7 @@ export class Game {
     if (alive <= LIMITS.enemiesDrawn) { for (const e of this.enemies) e.lod = false; return; }
     const p = this.player.pos, far = this.enemies.filter((e) => !e.dead && !e.boss && e.actor.root.visible);
     // Soldiers count as closer, so their aim tells stay readable; so do current models, so nobody flickers at the cut-off.
-    for (const e of far) e.rank = dist2D(e.pos, p) - (e.isPig ? 10 : 0) - (e.lod ? 0 : 2);
+    for (const e of far) e.rank = dist2D(e.pos, p) - (e.isPig ? 10 : 0) - (e.def.elite ? 15 : 0) - (e.lod ? 0 : 2);
     far.sort((a, b) => a.rank - b.rank).forEach((e, i) => { e.lod = i >= LIMITS.enemiesDrawn && !e.cured && !e.def.passive; if (i >= LIMITS.enemiesDrawn) e.actor.root.visible = false; });
   }
 
@@ -165,6 +165,17 @@ export class Game {
     const cold = info.weapon && this.abilities.cold; if (cold) dmg *= cold.damage;
     let kills = 0; for (const e of [...this.enemies]) { if (!e.hostile) continue; const d = Math.max(0, Math.hypot(e.pos.x - p.x, e.pos.y + 0.9 - p.y, e.pos.z - p.z) - e.radius); if (d > r) continue; if (e.takeDamage(dmg * (d < r * 0.35 ? 1 : 1 - (d / r - 0.35) * 0.75), { chain: true, ...info })) kills++; else if (cold) this.abilities.chill(e); this.hud.hitmarker(e.dead, false); }
     this.stage.onExplosion?.(p, r); return kills;
+  }
+
+  /** Enemy grenade: a red ring marks the landing spot for as long as it is in the air. */
+  lob(attacker, from, to, time, r, dmg) {
+    this.fx.ring(to, r, time, 0xff2a10, 'fill'); let t = 0;
+    const off = this.stage.onTick((dt) => {
+      if (this.cinematic) return; t += dt; const k = Math.min(1, t / time);
+      this.fx.burst({ x: from.x + (to.x - from.x) * k, y: from.y * (1 - k) + Math.sin(k * Math.PI) * 5 + 0.1, z: from.z + (to.z - from.z) * k }, 1, { speed: 0.1, g: 0, color: [3, 1.2, 0.3], life: 0.25, size: 0.2 });
+      if (k < 1) return; off(); const p = to.clone().setY(0.4); this.fx.explosion(p, r); this.audio.play('explosion', { pos: p, range: 90, vol: 0.7 });
+      for (const q of [this.player, ...this.allies]) if (dist2D(q.pos, to) < r && q.pos.y < 2) { if (q.shake) q.shake(0.4); q.takeDamage(dmg, { from: to, attacker, parryable: false }); }
+    });
   }
 
   // ---- interaction ----

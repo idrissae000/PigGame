@@ -36,7 +36,7 @@ export class Projectiles {
         let best = null; for (const e of g.enemies) { const h = e.rayHit(p.pos, d, best ? best.h.t : len, p.pad); if (h) best = { e, h }; }
         if (best) { p.pos.addScaledVector(d, best.h.t); p.onHit(p.pos, best.e, best.h, d); gone = true; }
       } else {
-        for (const T of [g.player, ...g.allies]) { const h = segBody(p.pos, d, len, T, p.pad); if (h !== null) { const r = T.takeDamage(p.dmg, { from: p.attacker?.pos || p.pos, attacker: p.attacker, ranged: true, blockTo: p.blockTo }); if (r !== 'miss') { if (r === 'parried' && p.attacker) { const back = p.attacker.head().sub(p.pos).normalize(); g.fx.tracer(p.pos, p.attacker.head(), 0xffffff, 0.02, 0.12); if (g.world.sees(p.pos, p.pos.clone().addScaledVector(back, 2))) p.attacker.takeDamage(p.attacker.boss ? 200 : 500, { weapon: 'parry' }); } gone = true; } break; } }
+        for (const T of [g.player, ...g.allies]) { const h = segBody(p.pos, d, len, T, p.pad); if (h !== null) { const r = T.takeDamage(p.dmg, { from: p.attacker?.pos || p.pos, attacker: p.attacker, ranged: true, blockTo: p.blockTo }); if (r !== 'miss') { if (r === 'parried' && p.attacker) { const back = p.attacker.head().sub(p.pos).normalize(); g.fx.tracer(p.pos, p.attacker.head(), 0xffffff, 0.02, 0.12); if (g.world.sees(p.pos, p.pos.clone().addScaledVector(back, 2))) { p.attacker.onParried(true); p.attacker.takeDamage(p.attacker.boss ? 200 : 500, { weapon: 'parry' }); } } gone = true; } break; } }
       }
       if (!gone && w) { if (p.onHit) p.onHit(w.point, null, w, d); else g.fx.impact(w.point, w.normal); gone = true; }
       if (gone) { this.remove(p); continue; }

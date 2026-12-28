@@ -24,6 +24,7 @@ function buildParts(s) {
   P.torso = [cap(shirt, 0, 0.3, 0, 0.19 * b, 0.27), box(pants, 0, 0.02, 0, 0.3 * b, 0.14, 0.22 * b), box('#15130f', 0, 0.09, 0, 0.33 * b, 0.05, 0.25 * b), cyl(skin, 0, 0.63, 0, 0.07, 0.085, 0.12)];
   if (b > 1.15) P.torso.push(sph(shirt, 0, 0.22, 0.07 * b, 0.23 * b, 0.23 * b, 0.21 * b, 18));
   if (s.armor) P.torso.push(box(s.armor, 0, 0.36, 0.02, 0.42 * b, 0.36, 0.3 * b + 0.06), box('#26241f', -0.1, 0.2, 0.18 * b + 0.05, 0.1, 0.12, 0.07), box('#26241f', 0.08, 0.2, 0.18 * b + 0.05, 0.13, 0.12, 0.07), sph(s.armor, -0.27 * b, 0.52, 0, 0.12), sph(s.armor, 0.27 * b, 0.52, 0, 0.12));
+  if (s.shield) P.torso.push(box(s.shield, 0, 0.12, 0.52, 0.86, 1.3, 0.05), box('#20272d', 0, 0.62, 0.55, 0.5, 0.09, 0.02), box('#c9a227', 0, 0.12, 0.55, 0.86, 0.06, 0.02), box('#20272d', 0.24, 0.3, 0.36, 0.08, 0.08, 0.32));
   if (s.apron) P.torso.push(box(s.apron, 0, 0.16, 0.24 * b, 0.4 * b, 0.6, 0.03));
   if (s.coat) P.torso.push(box(s.coat, 0, 0.0, -0.13 * b, 0.42 * b, 0.62, 0.06), box(s.coat, -0.17 * b, 0.12, 0.13 * b, 0.1, 0.66, 0.07), box(s.coat, 0.17 * b, 0.12, 0.13 * b, 0.1, 0.66, 0.07));
   if (s.tie) P.torso.push(box(s.tie, 0, 0.36, 0.2 * b, 0.06, 0.3, 0.02));
@@ -52,6 +53,7 @@ function buildParts(s) {
   if (s.gun === 'sniper') held.push(box(W, 0, -0.3, 0.1, 0.05, 0.08, 0.6), cyl(G, 0, -0.28, 0.7, 0.014, 0.016, 0.75, Math.PI / 2), cyl(G, 0, -0.21, 0.12, 0.025, 0.025, 0.24, Math.PI / 2));
   if (s.gun === 'cleaver') held.push(cyl(W, 0, -0.28, 0.06, 0.02, 0.02, 0.2, Math.PI / 2), box('#8b9196', 0, -0.28, 0.36, 0.02, 0.2, 0.42), box('#5a1515', 0, -0.36, 0.38, 0.022, 0.04, 0.38));
   if (s.gun === 'bat') held.push(cyl(W, 0, -0.28, 0.35, 0.045, 0.022, 0.75, Math.PI / 2));
+  if (s.gun === 'chips') held.push(box('#2f9a3c', 0, -0.32, 0.08, 0.2, 0.28, 0.1), box('#ffdc2e', 0, -0.32, 0.135, 0.15, 0.1, 0.01));
   if (s.gun === 'pistol') held.push(box(G, 0, -0.29, 0.12, 0.04, 0.06, 0.22), box(G, 0, -0.35, 0.05, 0.035, 0.1, 0.05));
   if (s.gun === 'shiv') held.push(cyl(W, 0, -0.28, 0.06, 0.018, 0.018, 0.12, Math.PI / 2), box('#9aa0a4', 0, -0.28, 0.22, 0.012, 0.035, 0.2));
   if (s.gun === 'sword') held.push(cyl('#2f3f9a', 0, -0.28, 0.04, 0.018, 0.018, 0.18, Math.PI / 2), box('#2f3f9a', 0, -0.28, 0.14, 0.2, 0.035, 0.04), box('#c9d6e6', 0, -0.28, 0.52, 0.055, 0.012, 0.72));
@@ -122,8 +124,9 @@ export class Actor {
     this.y = 0; this.pitch = 0; this.glow = new THREE.Color(0);
   }
   flash() { this.flashT = 0.09; }
+  /** rate: plays every movement faster or slower. */
   update(dt) {
-    this.t += dt; this.phase += dt * (3 + this.speed * 1.9) * (this.speed > 0.05 ? 1 : 0);
+    dt *= this.rate || 1; this.t += dt; this.phase += dt * (3 + this.speed * 1.9) * (this.speed > 0.05 ? 1 : 0);
     const moving = this.speed > 0.15, fn = this.pose === 'idle' && moving ? POSES.walk : POSES[this.pose] || POSES.idle;
     const p = fn(['walk', 'zombie', 'aim', 'crouch'].includes(this.pose) || (this.pose === 'idle' && moving) ? this.phase : this.t, this.speed);
     const k = this.blend;

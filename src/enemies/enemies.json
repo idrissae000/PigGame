@@ -28,5 +28,30 @@
     "name": "Pig Sniper", "faction": "pig", "hp": 500, "damage": 130, "meleeDamage": 20, "speed": 3.6, "attack": "sniper", "range": 75, "windup": 1.7, "cooldown": 3.0,
     "xp": 50, "bacon": [75, 95], "ammo": 0.8, "radius": 0.38,
     "model": { "skin": "#dba39c", "shirt": "#4a4638", "pants": "#35332a", "snout": true, "ears": true, "hooves": true, "coat": "#4a4638", "gun": "sniper", "eye": "#ff4630" }
+  },
+  "razor": {
+    "name": "Razorback", "faction": "pig", "hp": 1400, "damage": 60, "speed": 6.4, "attack": "melee", "range": 1.9, "windup": 0.34, "cooldown": 0.6, "charge": { "min": 5, "max": 14, "speed": 16, "cooldown": 4, "windup": 0.45 },
+    "xp": 50, "bacon": [80, 100], "ammo": 0.6, "radius": 0.4, "poise": 0.6, "elite": true,
+    "model": { "skin": "#8a3f3c", "shirt": "#5a1414", "pants": "#1a1412", "snout": true, "ears": true, "tusks": true, "hooves": true, "bareArms": true, "gun": "cleaver", "eye": "#ffe020", "scale": 1.05 }
+  },
+  "bulwark": {
+    "name": "Bulwark", "faction": "pig", "hp": 2500, "damage": 90, "speed": 3, "attack": "melee", "range": 2.2, "windup": 0.6, "cooldown": 1.2, "shield": 0.1,
+    "xp": 75, "bacon": [100, 130], "ammo": 0.9, "radius": 0.55, "poise": 0.8, "elite": true,
+    "model": { "skin": "#b8625e", "shirt": "#26303a", "pants": "#1c2228", "snout": true, "ears": true, "hooves": true, "bulk": 1.5, "armor": "#39454f", "hat": "#39454f", "shield": "#4a5864", "eye": "#40c0ff", "scale": 1.14 }
+  },
+  "grenadier": {
+    "name": "Pig Grenadier", "faction": "pig", "hp": 1500, "damage": 160, "speed": 3.2, "attack": "grenade", "range": 34, "keep": 15, "windup": 0.7, "cooldown": 2.6, "radiusHit": 3.6, "flight": 1.15,
+    "xp": 60, "bacon": [90, 120], "ammo": 0.9, "radius": 0.45, "elite": true,
+    "model": { "skin": "#d98f8a", "shirt": "#6a4a1c", "pants": "#33291a", "snout": true, "ears": true, "hooves": true, "bulk": 1.35, "armor": "#7a5a20", "cap": "#3a2a10", "gun": "hose", "eye": "#ff9020", "scale": 1.06 }
+  },
+  "gunner": {
+    "name": "Heavy Gunner", "faction": "pig", "hp": 4500, "damage": 28, "speed": 2.1, "attack": "ranged", "range": 34, "keep": 13, "windup": 1, "cooldown": 2.4, "bulletSpeed": 48, "burst": 12, "burstGap": 0.09,
+    "xp": 100, "bacon": [140, 180], "ammo": 1, "radius": 0.66, "poise": 1, "elite": true,
+    "model": { "skin": "#b8625e", "shirt": "#23262a", "pants": "#17191c", "snout": true, "ears": true, "tusks": true, "hooves": true, "bulk": 1.85, "armor": "#4a2020", "hat": "#4a2020", "gun": "sniper", "eye": "#ff2a18", "scale": 1.28 }
+  },
+  "champion": {
+    "name": "Fahad's Champion", "faction": "pig", "hp": 9000, "damage": 150, "speed": 4.4, "attack": "melee", "range": 2.6, "windup": 0.55, "cooldown": 0.9, "charge": { "min": 7, "max": 20, "speed": 15, "cooldown": 6, "windup": 0.6 }, "slam": { "range": 6, "radius": 6.5, "windup": 0.9, "damage": 190, "cooldown": 7 },
+    "xp": 200, "bacon": [300, 350], "ammo": 1, "radius": 0.72, "poise": 1, "elite": true,
+    "model": { "skin": "#9a4440", "shirt": "#1c1010", "pants": "#120c0c", "snout": true, "ears": true, "tusks": true, "hooves": true, "bulk": 1.95, "armor": "#a07a20", "bareArms": true, "crown": true, "gun": "cleaver", "eye": "#ff2020", "scale": 1.5 }
   }
 }
