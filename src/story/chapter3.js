@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import CH from '../../chapters/chapter-03.json';
 import CAST from './cast.json';
+import { war } from './war.js';
 import { Ally, roster, survivors } from './allies.js';
 import { FORT, fortress } from './fortress.js';
 import { makeFahad, makeLostFriend } from '../bosses/boss.js';
@@ -39,14 +40,17 @@ const assault = {
     if (p.flags.siege < 1) g.seq.bark(s, S.arrivalAllies).catch(() => {});
     /** Place every type in the list once, spread over the given spots. */
     const spread = (types, r, spots) => types.sort(() => Math.random() - 0.5).flatMap((type, i) => s.scatter([type], 1, ...spots[i % spots.length], r));
+    // Tanks drive back and forth along lanes that were checked for clearance; helicopters come in over the wall.
+    const tank = (x, z, yaw, ...route) => ['tank', x, z, { yaw, route: [[x, z], ...route] }], heli = (x, z) => ['heli', x, z, { y: 30, area: [-62, -246, 40, -54] }];
     const FIGHTS = [
-      { text: 'Break the outer gate', done: 'GATE BROKEN', cap: 26, go: [-12, -190, 'Gate'], at: [-12, -192], list: () => [['guard', -22, -199], ['guard', -2, -199], ['bulwark', -12, -200], ['sniper', -28, -190, { ...top, y: 8.2 }], ['sniper', 4, -190, { ...top, y: 8.2 }], ...spread([...many('guard', 4), ...many('razor', 3), 'grenadier', 'bulwark', ...s.scatter(INF, 20, -12, -205, 8).map((q) => q[0])], 9, [[-30, -206], [8, -206], [-12, -186], [-12, -180], [-46, -206]])] },
-      { text: 'Take the motor pool', done: 'MOTOR POOL CLEAR', cap: 30, go: [-12, -142, 'Processing'], at: [-12, -143], list: () => spread([...many('guard', 9), ...many('razor', 5), ...many('bulwark', 3), ...many('grenadier', 3), 'gunner', ...many('brute', 2), ...many('mid', 14), ...many('late', 5)], 9, [[-12, -160], [-28, -172], [27, -171], [0, -164], [-20, -152], [6, -178]]) },
-      { text: 'Clear the processing yard', done: 'YARD CLEAR', cap: 32, go: [-12, -84, 'Inner court'], at: [-12, -86], list: () => [['sniper', -24, -140, top], ['sniper', 0, -140, top], ...spread([...many('guard', 9), ...many('razor', 7), ...many('bulwark', 4), ...many('grenadier', 3), ...many('gunner', 2), ...many('brute', 2), 'champion', ...many('mid', 15), ...many('late', 6)], 10, [[-12, -110], [-48, -118], [24, -118], [-12, -97], [-44, -106], [22, -128]])] },
-      { text: 'Take the inner court', done: 'COURT CLEAR', cap: 32, go: null, at: [-12, -52], list: () => [['sniper', 26, -58, top], ['sniper', -52, -58, top], ...spread([...many('guard', 7), ...many('razor', 7), ...many('bulwark', 4), ...many('grenadier', 3), ...many('gunner', 2), ...many('champion', 2), ...many('mid', 12), ...many('late', 5)], 10, [[-12, -62], [-36, -64], [14, -60], [-12, -54], [-30, -80], [12, -76]])] },
+      { text: 'Break the outer gate', done: 'GATE BROKEN', cap: 26, go: [-12, -190, 'Gate'], at: [-12, -192], list: () => [['guard', -22, -199], ['guard', -2, -199], ['bulwark', -12, -200], ['sniper', -28, -190, { ...top, y: 8.2 }], ['sniper', 4, -190, { ...top, y: 8.2 }], ...spread([...many('guard', 4), ...many('razor', 4), ...many('grenadier', 2), 'bulwark', 'brute', 'gunner', 'champion', ...s.scatter(INF, 20, -12, -205, 8).map((q) => q[0])], 9, [[-30, -206], [8, -206], [-12, -186], [-12, -180], [-46, -206]]), heli(-12, -150)] },
+      { text: 'Take the motor pool', done: 'MOTOR POOL CLEAR', cap: 30, go: [-12, -142, 'Processing'], at: [-12, -143], list: () => [tank(-13, -157, -Math.PI / 2, [-20, -161], [-26, -162], [-20, -161]), ...spread([...many('guard', 9), ...many('razor', 6), ...many('bulwark', 3), ...many('grenadier', 3), ...many('gunner', 2), ...many('brute', 3), 'champion', ...many('mid', 14), ...many('late', 5)], 9, [[-12, -160], [-28, -172], [27, -171], [0, -164], [-20, -152], [6, -178]]), heli(-12, -110)] },
+      { text: 'Clear the processing yard', done: 'YARD CLEAR', cap: 32, go: [-12, -84, 'Inner court'], at: [-12, -86], list: () => [['sniper', -24, -140, top], ['sniper', 0, -140, top], tank(-21, -96, Math.PI / 2, [-3, -96]), heli(-50, -60), ...spread([...many('guard', 9), ...many('razor', 7), ...many('bulwark', 4), ...many('grenadier', 4), ...many('gunner', 3), ...many('brute', 3), ...many('champion', 2), ...many('mid', 15), ...many('late', 6)], 10, [[-12, -110], [-48, -118], [24, -118], [-12, -97], [-44, -106], [22, -128]])] },
+      { text: 'Take the inner court', done: 'COURT CLEAR', cap: 32, go: null, at: [-12, -52], list: () => [['sniper', 26, -58, top], ['sniper', -52, -58, top], tank(-24, -74, Math.PI / 2, [2, -74]), tank(-44, -56, Math.PI / 2, [-16, -56]), heli(-50, -140), heli(30, -140), ...spread([...many('guard', 7), ...many('razor', 7), ...many('bulwark', 4), ...many('grenadier', 4), ...many('gunner', 3), ...many('brute', 3), ...many('champion', 3), ...many('mid', 12), ...many('late', 5)], 10, [[-12, -62], [-36, -64], [14, -60], [-12, -54], [-30, -80], [12, -76]])] },
     ];
+    let on = false; war(s, () => on);
     for (let i = p.flags.siege; i < FIGHTS.length; i++) {
-      const F = FIGHTS[i]; await s.clearArea(F.text, 'siege' + i, F.list(), { cap: F.cap }); g.audio.play('level'); g.hud.title(F.done, '', 2); g.weapons.topUp(0.25); p.setFlag('siege', i + 1);
+      const F = FIGHTS[i]; on = true; await s.clearArea(F.text, 'siege' + i, F.list(), { cap: F.cap }); on = false; g.audio.play('level'); g.hud.title(F.done, '', 2); g.weapons.topUp(0.25); p.setFlag('siege', i + 1);
       g.checkpoint(...(F.go ? [g.player.pos.x, g.player.pos.z] : F.at), Math.PI); if (F.go) { s.objective('Push forward'); await s.reach(F.go[0], F.go[1], 6, F.go[2]); g.checkpoint(...F.at, Math.PI); }
     }
     p.setFlag('minis', p.friendsWith('lost')); s.objective('Get to the building'); await s.reach(-12, -47, 3.5, 'Building'); return p.flags.minis.length ? 'c3_lost' : 'c3_fahad';
@@ -57,7 +61,7 @@ const assault = {
 const lost = {
   id: 'c3_lost', chapter: 3, title: 'The Ones You Didn’t Reach', bounds: { ...FORT, z0: -89 }, seed: 31, env: STORM, rain: true, paTier: 3, start: [-12, -49, 0], ambience: { rain: 0.5, drone: 0.8, tension: 1 }, build: fortress,
   async run(s) {
-    const g = s.game, p = g.profile; let q = p.flags.minis || []; if (!q.length) return 'c3_fahad'; crates(s, [[-28, -60], [4, -74], [-14, -62]]); allies(s, -14, -47);
+    const g = s.game, p = g.profile; let q = p.flags.minis || []; if (!q.length) return 'c3_fahad'; crates(s, [[-28, -60], [4, -74], [-14, -62]]); allies(s, -14, -47); war(s, () => false);
     while (q.length) {
       const f = q[0], b = makeLostFriend(g, f, -12, -74, { yaw: 0 }); g.enemies.push(b); s.objective(`Put ${f} to rest`); g.seq.bark(s, S.minis[f]).catch(() => {}); b.stunT = 3;
       await s.until(() => b.dead); if (b.horse) b.horse.visible = false; g.weapons.topUp(0.5); await g.seq.bark(s, S.miniEnd); q = q.slice(1); p.setFlag('minis', q); g.checkpoint(-12, -49, 0, 'Checkpoint'); await s.wait(1);

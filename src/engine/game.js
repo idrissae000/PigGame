@@ -99,7 +99,7 @@ export class Game {
     if (extra > 0) for (const e of this.enemies.filter((q) => q.dead && !q.boss && !q.opts.lootable && q.corpseT > 1.5).sort((a, b) => a.corpseT - b.corpseT).slice(0, extra)) e.corpseT = 1.5;
     const room = Math.max(12, LIMITS.enemiesDrawn - this.allies.length); // allies are full models too, so they share the budget
     if (alive <= room) { for (const e of this.enemies) e.lod = false; return; }
-    const p = this.player.pos, far = this.enemies.filter((e) => !e.dead && !e.boss && e.actor.root.visible);
+    const p = this.player.pos, far = this.enemies.filter((e) => !e.dead && !e.boss && !e.heavy && e.actor.root.visible);
     // Soldiers count as closer, so their aim tells stay readable; so do current models, so nobody flickers at the cut-off.
     for (const e of far) e.rank = dist2D(e.pos, p) - (e.isPig ? 10 : 0) - (e.def.elite ? 15 : 0) - (e.lod ? 0 : 2);
     far.sort((a, b) => a.rank - b.rank).forEach((e, i) => { e.lod = i >= room && !e.cured && !e.def.passive; if (i >= room) e.actor.root.visible = false; });
@@ -202,6 +202,11 @@ export class Game {
     if (this.lures <= 0) { this.audio.play('deny'); this.hud.toast('Nothing left to throw'); return; }
     this.lures--; const P = this.player, d = P.aim(); d.y += 0.18; this.audio.play('swing');
     this.projectiles.spawn({ mesh: 'can', pos: P.eye().clone().addScaledVector(P.dir(), 0.4), vel: d.normalize().multiplyScalar(15), gravity: 12, owner: 'player', spin: 14, onHit: (p) => { this.audio.play('block', { pos: p }); this.audio.play('coin', { pos: p, vol: 0.6 }); this.fx.ring({ x: p.x, z: p.z, y: 0 }, 3, 0.6, 0xffffff, 'wave'); this.noise(p, 15, 'lure'); } });
+  }
+  /** An explosion that hurts the player and allies, less towards the edge. */
+  barrage(p, r, dmg, attacker = null) {
+    this.fx.explosion(p, r); this.audio.play('explosion', { pos: p, range: 130 }); this.player.shake(clamp(1 - this.player.pos.distanceTo(p) / (r * 4), 0, 0.6)); if (!dmg) return;
+    for (const q of [this.player, ...this.allies]) { const d = Math.hypot(q.pos.x - p.x, q.pos.y + 0.5 - p.y, q.pos.z - p.z); if (d < r) q.takeDamage(dmg * (1 - 0.6 * Math.max(0, d / r - 0.3)), { from: p, attacker, parryable: false }); }
   }
   usePotion(id) {
     const d = POTIONS[id], P = this.player; if (d.kind === 'cure') { this.hud.toast('Walk up to an infected Humanoid to use a cure'); return; }

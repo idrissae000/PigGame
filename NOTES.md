@@ -79,3 +79,10 @@
 - John Human lifts (`telekinesis`) and throws (`carry`). While `enemy.lifted` is set, the enemy's own brain is off. Bosses and anything `heavy` cannot be lifted and get a slab of road thrown at them instead.
 - Trevor.exe flies (`kit.fly`, limited by ceilings) and fires `beam`. John Armor has the minigun and takes about 40% less damage than the others.
 - With more than six allies each one's damage is scaled down (`crowdMul`), so the squad does not win the fight alone.
+
+## The war (assault)
+- `src/enemies/vehicles.js`: `Tank` and `Heli` extend `Enemy`, with their own body (`Machine`, 2 or 3 meshes), hit box and behaviour. Stats are in `enemies.json`. `s.spawn('tank', x, z, { yaw, route })` works like any other enemy.
+- Tank: armour takes 60% off small arms from the front and sides. Explosives do 1.5x, and hits from behind do full damage. A ring marks where the shell lands. It drives `route` without pathfinding, so check a new route for a clear 4 m wide lane.
+- Gunship: circles the player about 15 m up. Guns with a red aiming line, or three marked rockets. Shot down, it falls and explodes.
+- `src/story/war.js` adds guns on the skyline, tracers, and marked shells near the player during fights. Shells never land under a roof.
+- Every elite type now appears in all four fights; tanks and gunships are placed in `FIGHTS` in `chapter3.js`.

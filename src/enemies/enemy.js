@@ -15,7 +15,7 @@ export class Enemy {
     this.pos = new Vector3(x, (opts.y || 0) + game.world.ground(x, z), z);
     this.yaw = opts.yaw ?? rand(6.28);
     this.radius = d.radius || 0.36;
-    this.actor = new Actor({ ...d.model, ...opts.model });
+    this.actor = this.makeActor(d, opts);
     this.height = 1.78 * this.actor.scale;
     this.state = 'chase'; this.t = 0;
     this.cool = rand(0.2, 1); this.chargeCool = rand(2, 5);
@@ -27,6 +27,7 @@ export class Enemy {
     this.sync();
     game.stage.group.add(this.actor.root);
   }
+  makeActor(d, opts) { return new Actor({ ...d.model, ...opts.model }); }
   get hostile() { return !this.dead && !this.cured && !this.def.passive; }
   get isPig() { return this.def.faction === 'pig'; }
   head(out = new Vector3()) { const s = this.actor.scale, k = this.actor.pitch; return out.set(this.pos.x + Math.sin(this.yaw) * 0.08, this.pos.y + (1.74 + this.actor.y - Math.abs(k) * 0.9) * s, this.pos.z + Math.cos(this.yaw) * 0.08); }
@@ -136,7 +137,7 @@ export class Enemy {
   }
   applyMove(dt) {
     for (const e of this.game.enemies) {
-      if (e === this || e.dead || e.def.passive) continue;
+      if (e === this || e.dead || e.air || e.def.passive) continue;
       const dx = this.pos.x - e.pos.x, dz = this.pos.z - e.pos.z, m = this.radius + e.radius + 0.12, q = dx * dx + dz * dz;
       if (q < m * m && q > 1e-5) { const l = Math.sqrt(q), k = (m - l) * 5; this.vel.x += dx / l * k; this.vel.z += dz / l * k; }
     }

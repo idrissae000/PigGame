@@ -10,7 +10,7 @@ try { game = new Game(document.getElementById('view'), document.getElementById('
   console.error(e); showGpuPanel('none');
 }
 if (game) {
-  game.menuModels = Object.fromEntries(Object.entries(ENEMIES).map(([k, v]) => [k, v.model]));
+  game.menuModels = Object.fromEntries(Object.entries(ENEMIES).filter(([, v]) => v.model).map(([k, v]) => [k, v.model]));
   game.start();
   // Test hook: `?debug` exposes the game object on window. See NOTES.md.
   if (new URLSearchParams(location.search).has('debug')) window.game = game;

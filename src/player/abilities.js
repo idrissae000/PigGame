@@ -52,7 +52,7 @@ export class Abilities {
     if (this.cold) g.gfx.cold = Math.min(0.7, g.gfx.cold + dt * 3);
     if (this.horse) {
       const h = this.horse, s = P.speedNow; h.position.copy(P.pos); h.rotation.y = P.yaw + Math.PI; const t = this.game.gfx.time * (4 + s * 0.8); h.userData.legs.forEach((l, i) => { l.rotation.x = Math.sin(t + (i % 2 ? Math.PI : 0) + (i > 1 ? 1 : 0)) * Math.min(0.8, s * 0.08); });
-      if (s > 4) for (const e of g.enemies) if (e.hostile && dist2D(e.pos, P.pos) < 1.7 + e.radius && !(this.hitCd.get(e) > g.gfx.time)) { this.hitCd.set(e, g.gfx.time + 0.8); e.takeDamage(d.trample, { weapon: 'ralph', stun: 1 }); g.hud.hitmarker(e.dead, false); g.audio.play('slam', { vol: 0.5 }); e.vel.set(-Math.sin(P.yaw) * 12 + rand(-3, 3), 0, -Math.cos(P.yaw) * 12 + rand(-3, 3)); g.fx.blood(e.head(), P.dir()); }
+      if (s > 4) for (const e of g.enemies) if (e.hostile && !e.air && dist2D(e.pos, P.pos) < 1.7 + e.radius && !(this.hitCd.get(e) > g.gfx.time)) { this.hitCd.set(e, g.gfx.time + 0.8); e.takeDamage(d.trample, { weapon: 'ralph', stun: 1 }); g.hud.hitmarker(e.dead, false); g.audio.play('slam', { vol: 0.5 }); e.vel.set(-Math.sin(P.yaw) * 12 + rand(-3, 3), 0, -Math.cos(P.yaw) * 12 + rand(-3, 3)); g.fx.blood(e.head(), P.dir()); }
     }
     if (g.weapons.override === 'hose' && g.weapons.ammo.mag <= 0 && g.weapons.cool <= 0) this.activeT = 0;
     if (this.activeT <= 0) this.end();

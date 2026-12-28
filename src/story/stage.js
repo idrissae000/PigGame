@@ -3,6 +3,7 @@ import { World } from '../engine/world.js';
 import { Level } from '../engine/level.js';
 import { Actor } from '../enemies/models.js';
 import { Enemy } from '../enemies/enemy.js';
+import { VEHICLES } from '../enemies/vehicles.js';
 import { angleDiff, clamp, damp, dist2D, pick, rand } from '../engine/utils.js';
 import { LIMITS } from '../engine/gpu.js';
 import { placeEggs } from './eggs.js';
@@ -39,7 +40,7 @@ export class Stage {
   }
 
   // ---- content helpers ----
-  spawn(type, x, z, opts) { const p = opts?.y ? { x, z } : this.world.nearestFree(x, z); const e = new Enemy(this.game, type, p.x, p.z, opts); this.game.enemies.push(e); return e; }
+  spawn(type, x, z, opts) { const p = opts?.y ? { x, z } : this.world.nearestFree(x, z); const e = new (VEHICLES[type] || Enemy)(this.game, type, p.x, p.z, opts); this.game.enemies.push(e); return e; }
   /** Every repeating spawner must check this, so no script can fill a level without limit. */
   canSpawn(max = LIMITS.hostiles) { return this.hostiles().length < Math.min(max, LIMITS.hostiles); }
   /** Scatter up to n enemies over open ground around a point, within the hostile limit. table: types to draw from. */
@@ -107,7 +108,7 @@ export class Stage {
     for (const e of on) {
       let m = this.tracked.get(e); if (!m) { m = this.marker(e.pos.x, e.pos.z, '', 1.8, '#ff6a50'); m.since = this.time; this.tracked.set(e, m); }
       m.pos.set(e.pos.x, e.pos.y + 2.1, e.pos.z);
-      if (e.opts.stationary || e.boss || (e.alert && e.los) || dist2D(e.pos, P) < 12) { m.since = this.time; continue; }
+      if (e.opts.stationary || e.boss || e.heavy || (e.alert && e.los) || dist2D(e.pos, P) < 12) { m.since = this.time; continue; }
       if (this.time - m.since < 12) continue; m.since = this.time; e.setAlert();
       for (let k = 0; k < 30; k++) { const a = rand(6.28), d = rand(12, 20), x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (this.world.isFree(x, z) && this.world.flowNext(x, z)) { e.pos.set(x, 0, z); e.path = []; break; } }
     }

@@ -160,7 +160,7 @@ export class Ally {
     const g = this.game, P = g.player, far = dist2D(this.pos, P.pos) > 24, t = far || !f ? P.pos : f.pos, dx = t.x - this.pos.x, dz = t.z - this.pos.z, d = Math.hypot(dx, dz);
     if (d > (f && !far ? 1.5 : 6)) this.yaw += clamp(angleDiff(this.yaw, Math.atan2(dx, dz)), -3.4 * dt, 3.4 * dt); this.move(dt, Math.sin(this.yaw), Math.cos(this.yaw), 10, 5);
     this.actor.pose = 'sit'; this.actor.speed = 0;
-    for (const e of g.enemies) if (e.hostile && dist2D(e.pos, this.pos) < 2 + e.radius) { this.actor.pose = 'strike'; if (this.hitCd.get(e) > g.gfx.time) continue; this.hitCd.set(e, g.gfx.time + 0.8); this.hit(e, 700); if (!e.boss && !e.dead) { e.stun(1); e.vel.set(Math.sin(this.yaw) * 10, 0, Math.cos(this.yaw) * 10); } g.audio.play('slam', { pos: this.pos, vol: 0.4 }); g.fx.blood(e.head(), { x: Math.sin(this.yaw), z: Math.cos(this.yaw) }); }
+    for (const e of g.enemies) if (e.hostile && !e.air && dist2D(e.pos, this.pos) < 2 + e.radius) { this.actor.pose = 'strike'; if (this.hitCd.get(e) > g.gfx.time) continue; this.hitCd.set(e, g.gfx.time + 0.8); this.hit(e, 700); if (!e.boss && !e.dead) { e.stun(1); e.vel.set(Math.sin(this.yaw) * 10, 0, Math.cos(this.yaw) * 10); } g.audio.play('slam', { pos: this.pos, vol: 0.4 }); g.fx.blood(e.head(), { x: Math.sin(this.yaw), z: Math.cos(this.yaw) }); }
     this.horse.position.copy(this.pos); this.horse.rotation.y = this.yaw; const s = Math.hypot(this.vel.x, this.vel.z); this.horse.userData.legs.forEach((l, i) => { l.rotation.x = Math.sin(g.gfx.time * 13 + i * 1.7) * Math.min(0.8, s * 0.08); });
   }
   /** Stand somewhere and wait, for cutscenes. */
