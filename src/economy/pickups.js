@@ -9,12 +9,12 @@ const M = { bacon: new THREE.MeshStandardMaterial({ color: '#d8604c', roughness:
 /** Dropped loot. Drifts to the player when close. */
 export class Pickups {
   constructor(game) { this.game = game; this.list = []; }
-  drop(kind, pos, amount) { if (this.list.length >= LIMITS.pickups) this.evict(); const m = new THREE.Mesh(G[kind], M[kind]); m.position.set(pos.x + rand(-0.5, 0.5), 0.9, pos.z + rand(-0.5, 0.5)); m.castShadow = true; this.game.gfx.scene.add(m); this.list.push({ kind, m, amount, t: 0, base: pos.y || 0, vy: 2.5 }); }
+  drop(kind, pos, amount) { if (this.list.length >= LIMITS.pickups) this.evict(); const m = new THREE.Mesh(G[kind], M[kind]); m.position.set(pos.x + rand(-0.5, 0.5), 0.9 + (pos.y || 0), pos.z + rand(-0.5, 0.5)); m.castShadow = true; this.game.gfx.scene.add(m); this.list.push({ kind, m, amount, t: 0, base: pos.y || 0, vy: 2.5 }); }
   update(dt) {
     const g = this.game, P = g.player;
     for (const p of [...this.list]) {
       p.t += dt; const o = p.m.position, dx = P.pos.x - o.x, dz = P.pos.z - o.z, d = Math.hypot(dx, dz);
-      p.vy -= 9 * dt; o.y = Math.max(0.35 + Math.sin(p.t * 3) * 0.06, o.y + p.vy * dt); p.m.rotation.y += dt * 2;
+      p.vy -= 9 * dt; o.y = Math.max(g.world.ground(o.x, o.z) + 0.35 + Math.sin(p.t * 3) * 0.06, o.y + p.vy * dt); p.m.rotation.y += dt * 2;
       if (d < 4 && p.t > 0.4 && !P.dead) { const s = (10 - d * 1.5) * dt; o.x += dx / d * Math.min(d, s); o.z += dz / d * Math.min(d, s); }
       if (d < 0.9 && p.t > 0.4 && !P.dead) { this.collect(p); this.remove(p); } else if (p.t > 90) this.remove(p);
     }

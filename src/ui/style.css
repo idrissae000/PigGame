@@ -24,7 +24,7 @@ kbd { font: 600 12px/1 var(--body); border: 1px solid currentColor; border-radiu
 @keyframes gone { to { opacity: 0; } }
 .parryfx { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font: 40px var(--head); color: var(--cyan); opacity: 0; letter-spacing: .08em; } .parryfx.on { animation: parry .6s; }
 @keyframes parry { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.6); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
-.tl { position: absolute; left: 28px; top: 24px; max-width: 360px; } .obj { font-size: 17px; padding-left: 12px; border-left: 3px solid var(--red); } .obj:empty { display: none; } .obj.new { animation: slide .5s; }
+.tl { position: absolute; left: 28px; top: 24px; max-width: 360px; } .obj { font-size: 17px; padding-left: 12px; border-left: 3px solid var(--red); } .obj:empty, .side:empty { display: none; } .side { margin-top: 8px; font-size: 14px; padding-left: 12px; border-left: 3px solid #e8b64c; opacity: .9; } .obj.new { animation: slide .5s; }
 @keyframes slide { from { opacity: 0; transform: translateX(-24px); } }
 .wave { font: 34px/1.1 var(--head); margin-top: 8px; letter-spacing: .02em; }
 .tr { position: absolute; right: 28px; top: 24px; text-align: right; } .bacon .n { font: 34px/1 var(--head); color: var(--pink); } .bacon small { margin-left: 7px; color: var(--pink); letter-spacing: .1em; }

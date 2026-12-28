@@ -1,9 +1,10 @@
 import { Vector3 } from 'three';
+import { Terrain } from './terrain.js';
 
 const CELL = 8;
 const key = (i, j) => i * 4096 + j;
 
-/** Static collision (axis-aligned boxes in a spatial hash) + a 1m navigation grid. Ground is y = 0. */
+/** Static collision (axis-aligned boxes in a spatial hash) + a 1m navigation grid. Ground is y = 0 unless the level sets a terrain. */
 export class World {
   constructor(bounds) {
     this.bounds = bounds; // {x0,z0,x1,z1}
@@ -13,10 +14,14 @@ export class World {
     this.h = Math.ceil(bounds.z1 - bounds.z0);
     this.blocked = new Uint8Array(this.w * this.h);
     this.flow = new Float32Array(this.w * this.h).fill(Infinity);
-    this.flowCell = -1;
+    this.flowCell = -1; this.oy = 0; this.terrain = null;
   }
+  setTerrain(fn, pad = 14) { const b = this.bounds; return (this.terrain = new Terrain(fn, { x0: b.x0 - pad, z0: b.z0 - pad, x1: b.x1 + pad, z1: b.z1 + pad })); }
+  /** Height of the bare ground, ignoring anything standing on it. */
+  ground(x, z) { return this.terrain ? this.terrain.at(x, z) : 0; }
 
   addBox(x, y, z, w, h, d, opts = {}) {
+    y += this.oy;
     const c = { x0: x - w / 2, y0: y, z0: z - d / 2, x1: x + w / 2, y1: y + h, z1: z + d / 2, on: true, ...opts };
     this.colliders.push(c);
     for (let i = Math.floor(c.x0 / CELL); i <= Math.floor(c.x1 / CELL); i++)
@@ -39,7 +44,7 @@ export class World {
   }
 
   /** Move an upright box (half-width r, height h), sliding on walls and stepping up small ledges. */
-  move(pos, r, h, dx, dy, dz, step = 0.45) {
+  move(pos, r, h, dx, dy, dz, step = 0.45, snap = 0) {
     const res = { hitX: false, hitZ: false, grounded: false, hitHead: false };
     const near = this.near(Math.min(pos.x, pos.x + dx) - r, Math.min(pos.z, pos.z + dz) - r,
       Math.max(pos.x, pos.x + dx) + r, Math.max(pos.z, pos.z + dz) + r);
@@ -50,6 +55,7 @@ export class World {
       return top;
     };
     const axis = (nx, nz, flag) => {
+      if (this.terrain && this.ground(nx, nz) - pos.y > 0.06 + 1.15 * (Math.abs(nx - pos.x) + Math.abs(nz - pos.z))) { res[flag] = true; return; } // too steep to climb
       const top = hits(nx, pos.y, nz);
       if (top === -Infinity) { pos.x = nx; pos.z = nz; return; }
       if (top - pos.y <= step && hits(nx, top + 0.001, nz) === -Infinity) { pos.x = nx; pos.z = nz; pos.y = top + 0.001; return; }
@@ -63,7 +69,7 @@ export class World {
       if (dy <= 0 && pos.y >= c.y1 - 0.02 && ny < c.y1) { ny = c.y1; res.grounded = true; }
       if (dy > 0 && pos.y + h <= c.y0 + 0.02 && ny + h > c.y0) { ny = c.y0 - h - 0.001; res.hitHead = true; }
     }
-    if (ny <= 0) { ny = 0; res.grounded = true; }
+    const gy = this.ground(pos.x, pos.z); if (ny <= gy || (!res.grounded && dy <= 0 && ny - gy < snap)) { ny = gy; res.grounded = true; } // snap keeps feet on the ground going downhill
     pos.y = ny;
     pos.x = Math.min(this.bounds.x1 - r, Math.max(this.bounds.x0 + r, pos.x));
     pos.z = Math.min(this.bounds.z1 - r, Math.max(this.bounds.z0 + r, pos.z));
@@ -73,7 +79,9 @@ export class World {
   /** Nearest hit against boxes and the ground plane. */
   raycast(o, d, max = 200) {
     let best = max, hit = null, axis = 1, sign = 1;
-    if (d.y < -1e-6) { const t = -o.y / d.y; if (t >= 0 && t < best) { best = t; hit = 'ground'; } }
+    let slope = null;
+    if (this.terrain) { const t = this.terrain.ray(o, d, max); if (t !== null) { best = t; hit = 'ground'; slope = this.terrain.normal(o.x + d.x * t, o.z + d.z * t); } }
+    else if (d.y < -1e-6) { const t = -o.y / d.y; if (t >= 0 && t < best) { best = t; hit = 'ground'; } }
     for (const c of this.colliders) {
       if (!c.on || c.noShot) continue;
       let t0 = 0, t1 = best, ax = -1, sg = 1;
@@ -87,10 +95,10 @@ export class World {
         if (f < t1) t1 = f;
         if (t0 > t1) break;
       }
-      if (t0 <= t1 && ax >= 0 && t0 < best) { best = t0; hit = c; axis = ax; sign = sg; }
+      if (t0 <= t1 && ax >= 0 && t0 < best) { best = t0; hit = c; axis = ax; sign = sg; slope = null; }
     }
     if (!hit) return null;
-    const normal = new Vector3(axis === 0 ? sign : 0, axis === 1 ? sign : 0, axis === 2 ? sign : 0);
+    const normal = slope ? new Vector3(...slope) : new Vector3(axis === 0 ? sign : 0, axis === 1 ? sign : 0, axis === 2 ? sign : 0);
     return { t: best, collider: hit, normal, point: new Vector3(o.x + d.x * best, o.y + d.y * best, o.z + d.z * best) };
   }
 
@@ -107,11 +115,12 @@ export class World {
     this.blocked.fill(0);
     const pad = 0.4;
     for (const c of this.colliders) {
-      if (!c.on || c.y1 < 0.5 || c.y0 > 1.7) continue;
+      if (!c.on) continue; const base = this.ground((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2); if (c.y1 - base < 0.5 || c.y0 - base > 1.7) continue;
       const i0 = Math.max(0, Math.ceil(c.x0 - pad - this.bounds.x0 - 0.5)), i1 = Math.min(this.w - 1, Math.floor(c.x1 + pad - this.bounds.x0 - 0.5));
       const j0 = Math.max(0, Math.ceil(c.z0 - pad - this.bounds.z0 - 0.5)), j1 = Math.min(this.h - 1, Math.floor(c.z1 + pad - this.bounds.z0 - 0.5));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.blocked[j * this.w + i] = 1;
     }
+    if (this.terrain) for (let c = 0; c < this.blocked.length; c++) { const x = this.cx(c), z = this.cz(c), h = this.ground(x, z); if (Math.max(Math.abs(this.ground(x + 1, z) - h), Math.abs(this.ground(x, z + 1) - h)) > 1.05) this.blocked[c] = 1; }
     this.flowCell = -1;
   }
   cell(x, z) {

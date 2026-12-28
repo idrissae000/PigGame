@@ -59,3 +59,10 @@
 ### Not done
 - Phase 8 (multiplayer) is not started. The brief makes it a separate phase.
 - Difficulty and sound have not been judged by a person. Testing was automated, mostly with god mode on.
+
+## World pass (terrain, side bases, side quests)
+- **Terrain**: `src/engine/terrain.js`. A stage calls `level.terrain(heightFn, surfaceFn)` before placing anything. The same height grid is used for drawing, walking, shooting and navigation. `world.ground(x, z)` gives the height (0 on stages without terrain). Props find their own footing; wrap custom geometry in `level.at(x, z, fn)`.
+- **City**: `src/story/outskirts.js` has the hills north and west of the city, dirt roads, craters, heaves, the park and the fallen tower. The map runs from -210 to 100 on both axes.
+- **Side bases**: `src/story/raids.js`, seven of them, one entry each in `RAIDS` (garrison, stash, rewards) plus a builder in `BUILD`. Saved in `flags.raids`.
+- **Side quests**: text and places in `src/story/sidequests.json`, behaviour per `kind` in `src/story/side.js`. Saved in `flags.sideDone`, `sideOn`, `sideGot`. Timed quests restart after a reload, the others carry on.
+- **Supply drops**: `runEvents` in `side.js`, roughly every one to two minutes.

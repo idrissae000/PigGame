@@ -138,5 +138,5 @@ export class Actor {
     this.flashT -= dt;
     if (this.flashT > 0) this.mat.emissive.setRGB(0.55, 0.12, 0.08); else this.mat.emissive.copy(this.glow);
   }
-  dispose() { if (this.gone) return; this.gone = true; this.root.removeFromParent(); this.mat.emissive.setRGB(0, 0, 0); spareMats.push(this.mat); }
+  dispose() { if (this.gone) return; this.gone = true; this.root.removeFromParent(); const m = this.mat; m.emissive.setRGB(0, 0, 0); if (m.transparent) { m.transparent = false; m.opacity = 1; m.needsUpdate = true; } spareMats.push(m); }
 }

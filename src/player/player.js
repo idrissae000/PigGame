@@ -25,7 +25,7 @@ export class Player {
     const from = this.game.gfx.camera.position.clone().addScaledVector(d, this.camBack || 0), v = this.game.weapons.trace(from, d, 120).point.sub(this.eye()), l = v.length();
     return l < 1 || v.dot(d) < l * 0.6 ? d : out.copy(v).divideScalar(l);
   }
-  spawn(x, z, yaw = 0, y = 0) { this.pos.set(x, y, z); this.yaw = yaw; this.pitch = 0; this.vel.set(0, 0, 0); this.vy = 0; }
+  spawn(x, z, yaw = 0, y = 0) { this.pos.set(x, y + (this.game.stage?.world.ground(x, z) || 0), z); this.yaw = yaw; this.pitch = 0; this.vel.set(0, 0, 0); this.vy = 0; }
   lookAt(x, y, z) { const dx = x - this.pos.x, dz = z - this.pos.z; this.yaw = Math.atan2(-dx, -dz); this.pitch = Math.atan2(y - this.pos.y - this.eyeH, Math.hypot(dx, dz)); }
   push(dx, dz, k) { const l = Math.hypot(dx, dz) || 1; this.kick.x += dx / l * k; this.kick.z += dz / l * k; }
   shake(t) { this.trauma = Math.min(1, this.trauma + t); }
@@ -84,11 +84,11 @@ export class Player {
     if (can && !this.lockMove && I.pressed('jump') && this.grounded) { if (this.crouched) this.toggleCrouch(); else { this.vy = 5.6; this.grounded = false; } }
     this.vy -= 16 * dt;
     const bx = this.pos.x, bz = this.pos.z, y0 = this.pos.y;
-    const r = g.world.move(this.pos, 0.34, this.height, (this.vel.x + this.kick.x) * dt, this.vy * dt, (this.vel.z + this.kick.z) * dt);
+    const r = g.world.move(this.pos, 0.34, this.height, (this.vel.x + this.kick.x) * dt, this.vy * dt, (this.vel.z + this.kick.z) * dt, 0.45, this.grounded && this.vy <= 0 ? 0.35 : 0);
     if (r.grounded) { if (!this.grounded && this.vy < -7) { this.shake(0.1); g.audio.play('step', { vol: 2 }); } this.vy = 0; }
     if (r.hitHead) this.vy = Math.min(0, this.vy);
     this.grounded = r.grounded;
-    if (this.pos.y > y0 && r.grounded) this.eyeH -= this.pos.y - y0; // smooth steps
+    if (this.pos.y > y0 + 0.1 && r.grounded) this.eyeH -= this.pos.y - y0; // smooth steps
     this.speedNow = Math.hypot(this.pos.x - bx, this.pos.z - bz) / Math.max(dt, 1e-4);
     // Footsteps double as noise for stealth
     if (this.grounded) { this.stepD += this.speedNow * dt; if (this.stepD > (this.sprinting ? 2.7 : 2.1)) { this.stepD = 0; g.audio.play('step', { vol: this.crouched ? 0.3 : 1 }); if (!this.crouched) g.noise(this.pos, this.sprinting ? 11 : 4.5, 'step'); } }

@@ -50,7 +50,7 @@ export class Stage {
   }
   /** Non-combat character. */
   actor(spec, x, z, yaw = 0, pose = 'idle', y = 0) {
-    const a = new Actor(spec); a.root.position.set(x, y, z); a.root.rotation.y = yaw; a.pose = pose; a.blend = 60; a.update(0.2); a.blend = 9; a.home = pose;
+    const a = new Actor(spec); a.lift = y; a.root.position.set(x, y + this.world.ground(x, z), z); a.root.rotation.y = yaw; a.pose = pose; a.blend = 60; a.update(0.2); a.blend = 9; a.home = pose;
     this.group.add(a.root); this.actors.push(a); return a;
   }
   removeActor(a) { a.dispose(); this.actors = this.actors.filter((q) => q !== a); }
@@ -63,10 +63,10 @@ export class Stage {
     a.update(dt);
   }
   /** o: { x,z,y?, r?, label, use(it), once?, hint? } */
-  interact(o) { const it = { r: 2.2, y: 1, on: true, ...o }; it.pos = new Vector3(it.x, it.y, it.z); this.interactables.push(it); return it; }
+  interact(o) { const it = { r: 2.2, y: 1, on: true, ...o }; it.pos = new Vector3(it.x, it.y + this.world.ground(it.x, it.z), it.z); this.interactables.push(it); return it; }
   /** Interactable whose use resolves a promise; shows a waypoint marker by default. */
   async waitInteract(o) { let done = false; const m = o.marker === false ? null : this.marker(o.x, o.z, o.markerLabel || ''); this.interact({ ...o, once: true, use: () => { done = true; } }); await this.until(() => done); if (m) this.unmark(m); }
-  marker(x, z, label = '', y = 1.8, color) { const m = { pos: new Vector3(x, y, z), label, color }; this.markers.push(m); return m; }
+  marker(x, z, label = '', y = 1.8, color) { const m = { pos: new Vector3(x, y + this.world.ground(x, z), z), label, color }; this.markers.push(m); return m; }
   unmark(m) { this.markers = this.markers.filter((q) => q !== m); }
   objective(text) { this.game.hud.objective(text); }
   async reach(x, z, r = 3, label = '') { const m = this.marker(x, z, label); await this.until(() => dist2D(this.game.player.pos, m.pos) < r); this.unmark(m); }
@@ -84,7 +84,7 @@ export class Stage {
   async clearArea(text, tag, list = [], { cap = 16, show } = {}) {
     const q = [...list], total = q.length + this.hostiles(tag).length; let t = 0;
     await this.until(() => {
-      if (q.length && this.time > t && this.hostiles(tag).length < cap) { t = this.time + 0.35; const P = this.game.player, i = Math.max(0, q.slice(0, 10).findIndex(([, x, z, o]) => o?.y || dist2D({ x, z }, P.pos) > 45 || (dist2D({ x, z }, P.pos) > 9 && !this.world.sees(P.eye(), { x, y: 1.5, z })))), [type, x, z, o] = q.splice(i, 1)[0]; /* out of sight first */ this.spawn(type, x, z, { ...o, tag }); }
+      if (q.length && this.time > t && this.hostiles(tag).length < cap) { t = this.time + 0.35; const P = this.game.player, i = Math.max(0, q.slice(0, 10).findIndex(([, x, z, o]) => o?.y || dist2D({ x, z }, P.pos) > 45 || (dist2D({ x, z }, P.pos) > 9 && !this.world.sees(P.eye(), { x, y: this.world.ground(x, z) + 1.5, z })))), [type, x, z, o] = q.splice(i, 1)[0]; /* out of sight first */ this.spawn(type, x, z, { ...o, tag }); }
       const alive = this.hostiles(tag), left = alive.length + q.length; this.stragglers(q.length ? [] : alive);
       if (!show || show()) this.objective(`${text}. ${left} of ${total} left`);
       return !left;

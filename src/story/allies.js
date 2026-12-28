@@ -68,7 +68,7 @@ export class Ally {
     const f = this.foe?.hostile ? this.foe : null; if (this.horse) this.ride(dt, f); else { this.walk(dt, f); if (f) this.shoot(f); }
     this.actor.update(dt); this.put();
   }
-  move(dt, mx, mz, v, grip = 8) { const l = Math.hypot(mx, mz) || 1; this.vel.x = damp(this.vel.x, mx / l * v, grip, dt); this.vel.z = damp(this.vel.z, mz / l * v, grip, dt); this.game.world.move(this.pos, 0.35, 1.7, this.vel.x * dt, 0, this.vel.z * dt); this.pos.y = 0; this.actor.speed = Math.hypot(this.vel.x, this.vel.z); }
+  move(dt, mx, mz, v, grip = 8) { const l = Math.hypot(mx, mz) || 1; this.vel.x = damp(this.vel.x, mx / l * v, grip, dt); this.vel.z = damp(this.vel.z, mz / l * v, grip, dt); this.game.world.move(this.pos, 0.35, 1.7, this.vel.x * dt, 0, this.vel.z * dt); this.pos.y = this.game.world.ground(this.pos.x, this.pos.z); this.actor.speed = Math.hypot(this.vel.x, this.vel.z); }
   /** Keep up with the player when the way is clear, otherwise strafe, close in and back off like somebody in a gunfight. */
   walk(dt, f) {
     const g = this.game, P = g.player, d = dist2D(this.pos, P.pos); let mx = 0, mz = 0, v = 0;
@@ -91,7 +91,7 @@ export class Ally {
       g.projectiles.spawn({ mesh: S.mesh, pos: o, vel, gravity: 3, owner: 'player', dmg: S.dmg, life: 3, pad: 0.12, spin: 6, onHit: (p, e) => { if (S.blast) this.blast(p.clone(), S.blast, S.dmg); else if (e) this.hit(e, S.dmg); } });
     } else {
       g.fx.tracer(o, t, this.coldT > 0 ? 0x7fd8ff : S.color || 0xffc070, S.dmg > 400 ? 0.03 : 0.012); g.fx.flash(o, S.color || 0xffaa55, 10, 7);
-      if (Math.random() < 0.72 && this.hit(f, S.dmg * (this.coldT > 0 ? 1.5 : 1)) && S.dmg >= 1000) this.blast(f.pos.clone().setY(1), 3, 500);
+      if (Math.random() < 0.72 && this.hit(f, S.dmg * (this.coldT > 0 ? 1.5 : 1)) && S.dmg >= 1000) this.blast(f.pos.clone().setY(f.pos.y + 1), 3, 500);
     }
     g.audio.play(S.sound, { pos: this.pos, vol: 0.4, range: 50 });
   }

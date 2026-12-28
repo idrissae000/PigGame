@@ -21,8 +21,19 @@ export class Level {
     this.fires = [];
     this.rng = seeded(seed);
     this.owned = []; // textures/materials to dispose with the level
+    this.oy = 0;
+    // Props find their own footing on uneven ground.
+    for (const k of ['car', 'crate', 'barrel', 'sandbags', 'rubble', 'lamp', 'speaker', 'watchtower', 'fire', 'building', 'chair', 'desk']) { const f = this[k]; this[k] = (...a) => (this.oy || !world.terrain ? f.apply(this, a) : this.at(a[k === 'building' ? 1 : 0], a[k === 'building' ? 2 : k === 'fire' ? 2 : 1], () => f.apply(this, a))); }
+  }
+  /** Build something with y = 0 meaning the ground at (x, z). */
+  at(x, z, fn) { const was = this.oy; this.oy = this.world.oy = this.world.ground(x, z); try { return fn(); } finally { this.oy = this.world.oy = was; } }
+  /** Give the level hills. matAt(x, z, height, slope) names the surface of each patch. Call before placing anything. */
+  terrain(fn, matAt) {
+    const parts = this.world.setTerrain(fn).build(matAt, (m) => mat(m).userData.tile);
+    for (const m in parts) { const g = new THREE.BufferGeometry(), q = parts[m]; g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.uv, 2)); this.push(m, g, false); }
   }
   push(name, geo, shadow = true) {
+    if (this.oy) geo.translate(0, this.oy, 0);
     const k = name + (shadow ? '' : '|ns');
     if (!this.batches.has(k)) this.batches.set(k, []);
     this.batches.get(k).push(geo.index ? geo.toNonIndexed() : geo);
@@ -54,7 +65,7 @@ export class Level {
   /** Stand-alone mesh for things that move (doors etc). */
   dynBox(name, x, y, z, w, h, d) {
     const mesh = new THREE.Mesh(boxGeo(w, h, d, mat(name).userData.tile), mat(name));
-    mesh.position.set(x, y + h / 2, z); mesh.castShadow = mesh.receiveShadow = true;
+    mesh.position.set(x, this.oy + y + h / 2, z); mesh.castShadow = mesh.receiveShadow = true;
     this.group.add(mesh);
     const collider = this.world.addBox(x, y, z, w, h, d);
     return { mesh, collider, open: () => { mesh.visible = false; collider.on = false; this.world.buildNav(); } };
@@ -80,7 +91,7 @@ export class Level {
 
   light(x, y, z, color = '#ffd9a0', intensity = 20, dist = 14, o = {}) {
     // Virtual: only the nearest few get a real light each frame (see update), so big maps stay cheap.
-    const l = { position: new THREE.Vector3(x, y, z), color: new THREE.Color(color), distance: dist, intensity, userData: { base: intensity, flicker: o.flicker || 0, seed: this.rng() * 99 } };
+    const l = { position: new THREE.Vector3(x, y + this.oy, z), color: new THREE.Color(color), distance: dist, intensity, userData: { base: intensity, flicker: o.flicker || 0, seed: this.rng() * 99 } };
     (this.virtual ||= []).push(l);
     return l;
   }
@@ -111,7 +122,7 @@ export class Level {
   // ---- props ----
   crate(x, z, s = 1.1, y = 0) { this.box('wood', x, y, z, s, s, s, { rot: 0 }); }
   barrel(x, z, fire = false) { this.cyl('rust', x, 0, z, 0.36, 0.36, 1.05); if (fire) this.fire(x, 1.0, z, 0.6); }
-  fire(x, y, z, size = 1, light = false) { this.fires.push({ x, y, z, size }); if (light) this.light(x, y + 1.2, z, '#ff7a2a', 34 * size, 16, { flicker: 0.45 }); }
+  fire(x, y, z, size = 1, light = false) { this.fires.push({ x, y: y + this.oy, z, size }); if (light) this.light(x, y + 1.2, z, '#ff7a2a', 34 * size, 16, { flicker: 0.45 }); }
   sandbags(x, z, len, axis = 'x') {
     for (let r = 0; r < 3; r++) for (let i = 0; i < len / 0.7 - (r % 2) * 0.5; i++) {
       const o = -len / 2 + 0.35 + i * 0.7 + (r % 2) * 0.35, g = new THREE.CapsuleGeometry(0.17, 0.38, 3, 8);
@@ -146,7 +157,7 @@ export class Level {
     this.deco(on ? 'glow:#ffd9a0:3' : 'flat:#333333', x + dir * 1.35, 5.86, z, 0.55, 0.09, 0.22);
     if (on) this.light(x + dir * 1.35, 5.4, z, '#ffcf96', 45, 17, { flicker: 0.06 });
   }
-  speaker(x, y, z) { this.cyl('metal', x, 0, z, 0.06, 0.08, y, { seg: 8 }); for (const s of [-1, 1]) this.cyl('flat:#8d8d85:0.5:0.4', x + s * 0.3, y - 0.3, z, 0.24, 0.09, 0.45, { rot: [0, 0, -s * Math.PI / 2], collide: false }); (this.speakers ||= []).push(new THREE.Vector3(x, y, z)); }
+  speaker(x, y, z) { this.cyl('metal', x, 0, z, 0.06, 0.08, y, { seg: 8 }); for (const s of [-1, 1]) this.cyl('flat:#8d8d85:0.5:0.4', x + s * 0.3, y - 0.3, z, 0.24, 0.09, 0.45, { rot: [0, 0, -s * Math.PI / 2], collide: false }); (this.speakers ||= []).push(new THREE.Vector3(x, y + this.oy, z)); }
   watchtower(x, z, h = 6) {
     for (const a of [-1.5, 1.5]) for (const b of [-1.5, 1.5]) this.box('wood', x + a, 0, z + b, 0.25, h, 0.25);
     this.box('wood', x, h, z, 3.8, 0.2, 3.8);
@@ -182,7 +193,7 @@ export class Level {
     if (o.glow) m.color.setScalar(o.glow);
     m.polygonOffset = true; m.polygonOffsetFactor = -2;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
-    mesh.position.set(x, y, z); mesh.rotation.y = yaw; mesh.receiveShadow = true;
+    mesh.position.set(x, y + this.oy, z); mesh.rotation.y = yaw; mesh.receiveShadow = true;
     this.group.add(mesh); this.owned.push(t, m);
     return mesh;
   }

@@ -4,20 +4,25 @@ import CAST from './cast.json';
 import { CHARACTERS } from '../player/abilities.js';
 import { poster, readable, body } from './props.js';
 import { dist2D, pick, rand } from '../engine/utils.js';
+import { CITY, dress, height, surface } from './outskirts.js';
+import { buildRaids, onRaid, runRaids } from './raids.js';
+import { runEvents, runSide } from './side.js';
 
 const S = CH.scenes;
 const SITES = { Saad: [24, -72], Abdullah: [-24, -24], Burger: [24, 24] };
 const DOOR = { x: -52.4, z: 72 };
-const GENERIC = [[-24, 72], [-24, -72], [72, -24], [72, 24], [-72, 24], [-24, 24], [24, 72]];
+const GENERIC = [[-24, 72], [-24, -72], [-72, 24]]; // the other blocks are the park, the fallen tower and two raid bases
 
 /** Ground-floor room with solid floors above it. */
 function hollow(L, m, x, z, w, d, h, gaps) { L.room('brick', x, z, w, d, 4, gaps); L.box(m, x, 4, z, w + 0.4, h - 4, d + 0.4); L.deco('concrete', x, 4, z, w + 0.8, 0.3, d + 0.8); L.deco('concrete', x, h - 0.2, z, w + 0.7, 0.5, d + 0.7); }
 
 function build(s) {
   const L = s.level, r = L.rng, F = ['facadeA', 'facadeB', 'facadeC', 'brick'];
-  L.ground('asphalt', 0, 0, 214, 214); L.skyline(0, -107, 214, 'x', 14, 14, 38); L.skyline(0, 107, 214, 'x', 14, 14, 38); L.skyline(-107, 0, 200, 'z', 14, 14, 38); L.skyline(107, 0, 200, 'z', 14, 14, 38);
-  for (const x of [-72, -24, 24, 72]) for (const z of [-72, -24, 24, 72]) L.box('concrete', x, 0, z, 36, 0.06, 36, { shadow: false });
-  for (const a of [-48, 0, 48]) for (let b = -94; b < 95; b += 8) if (Math.abs(((b + 144) % 48) - 0) > 7 && ((b + 144) % 48) < 41) { L.ground('flat:#a89f86:0.9', a, b, 0.16, 3, 0.012); L.ground('flat:#a89f86:0.9', b, a, 3, 0.16, 0.012); }
+  L.terrain(height, surface); L.skyline(0, 107, 214, 'x', 14, 14, 38); L.skyline(107, 0, 200, 'z', 14, 14, 38);
+  // The north and west walls have a gap at the end of every street, out into the hills
+  for (const [c, l] of [[-77.5, 45], [-24, 34], [24, 34], [77.5, 45]]) { L.skyline(c, -107, l, 'x', 14, 12, 34); L.skyline(-107, c, l, 'z', 14, 12, 34); } L.building('brick', -107, -107, 14, 14, 20); dress(L); buildRaids(s);
+  for (const x of [-72, -24, 24, 72]) for (const z of [-72, -24, 24, 72]) if (!(x === 72 && z === -24) && !(x === -24 && z === 24)) L.box('concrete', x, 0, z, 36, 0.06, 36, { shadow: false });
+  for (const a of [-48, 0, 48]) for (let b = -94; b < 95; b += 8) if (Math.abs(((b + 144) % 48) - 0) > 7 && ((b + 144) % 48) < 41) { const flat = (x, z) => !s.world.ground(x, z) && !s.world.ground(x + 1.6, z + 1.6) && !s.world.ground(x - 1.6, z - 1.6); if (flat(a, b)) L.ground('flat:#a89f86:0.9', a, b, 0.16, 3, 0.012); if (flat(b, a)) L.ground('flat:#a89f86:0.9', b, a, 3, 0.16, 0.012); }
   const quad = (cx, cz, skip = []) => { [[-9, -9], [9, -9], [-9, 9], [9, 9]].forEach(([a, b], i) => { if (skip.includes(i)) return; if (r() < 0.14) { L.rubble(cx + a, cz + b, 26, 6, false); L.fire(cx + a, 0.2, cz + b, 1.5); L.wall('brick', cx + a, cz + b - 6, 9, 2 + r() * 3, 'x'); return; } L.building(F[Math.floor(r() * 4)], cx + a, cz + b, 13 + r() * 1.6, 13 + r() * 1.6, 10 + r() * 24); }); };
   GENERIC.forEach(([x, z]) => quad(x, z));
   // HQ entrance
@@ -51,11 +56,11 @@ function build(s) {
 }
 
 export const city = {
-  id: 'city', chapter: 2, title: 'The City', bounds: { x0: -100, z0: -100, x1: 100, z1: 100 }, seed: 77, rain: true, paTier: 2, start: [DOOR.x + 2.4, DOOR.z, -Math.PI / 2], ambience: { rain: 0.8, wind: 0.5, drone: 0.4 }, build,
+  id: 'city', chapter: 2, title: 'The City', bounds: CITY, seed: 77, rain: true, paTier: 2, start: [DOOR.x + 2.4, DOOR.z, -Math.PI / 2], ambience: { rain: 0.8, wind: 0.5, drone: 0.4 }, build,
   env: { top: '#3c434d', bottom: '#7b8084', glow: '#8a7a6c', clouds: 1, fog: '#5c6268', fogDensity: 0.0175, sun: { color: '#d8dde8', intensity: 1.9, dir: [0.45, 0.8, -0.3] }, hemi: ['#a4aebb', '#4c4843', 1.05], env: 0.8, exposure: 1.3, sat: 0.7 },
   async run(s) {
     const g = s.game, p = g.profile, F = p.flags, R = p.run, P = g.player, say = (line, who = 'John Human') => g.seq.bark(s, [{ who, say: line }]).catch(() => {}), late = F.m >= 7;
-    if (late) this.paTier = 3; else this.paTier = 2;
+    if (late) this.paTier = 3; else this.paTier = 2; runRaids(s); runSide(s, DOOR); runEvents(s);
     s.interact({ ...DOOR, y: 1.5, r: 2.8, label: 'Enter the HQ', use: () => { s.leave = 'hq'; } });
     if (!R.broadcasts.includes('ch2')) s.wait(12).then(() => g.propaganda.scripted(s, 'ch2')).catch(() => {});
 
@@ -85,8 +90,8 @@ export const city = {
     const pack = (min, max, hunt) => {
       for (let i = 0; i < 14; i++) {
         const a = rand(6.28), d = rand(min, max), x = P.pos.x + Math.cos(a) * d, z = P.pos.z + Math.sin(a) * d;
-        if (Math.abs(x) > 96 || Math.abs(z) > 96 || !s.world.isFree(x, z) || (x > 52 && z < -52) || (x > 52 && z > 56) || dist2D({ x, z }, DOOR) < 20 || (s.quiet && dist2D({ x, z }, s.quiet) < 38)) continue; // nobody new wanders into a rescue
-        if (s.time > 1 && P.dir(look).x * Math.cos(a) + look.z * Math.sin(a) > 0.1 && g.world.sees({ x, y: 1.6, z }, P.eye())) continue;
+        if (x > 96 || z > 96 || x < -196 || z < -196 || onRaid(x, z) || !s.world.isFree(x, z) || (x > 52 && z < -52) || (x > 52 && z > 56) || dist2D({ x, z }, DOOR) < 20 || (s.quiet && dist2D({ x, z }, s.quiet) < 38)) continue; // nobody new wanders into a rescue
+        if (s.time > 1 && P.dir(look).x * Math.cos(a) + look.z * Math.sin(a) > 0.1 && g.world.sees({ x, y: g.world.ground(x, z) + 1.6, z }, P.eye())) continue;
         s.horde(hunt ? hunters : streets, hunt ? 2 + Math.floor(rand(3)) : 3 + Math.floor(rand(4)), x, z, 5, hunt ? { tag: 'roam' } : { tag: 'roam', unaware: true, wander: true }); return;
       }
     };

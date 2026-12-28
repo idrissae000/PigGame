@@ -173,9 +173,9 @@ export class Game {
     this.fx.ring(to, r, time, 0xff2a10, 'fill'); let t = 0;
     const off = this.stage.onTick((dt) => {
       if (this.cinematic) return; t += dt; const k = Math.min(1, t / time);
-      this.fx.burst({ x: from.x + (to.x - from.x) * k, y: from.y * (1 - k) + Math.sin(k * Math.PI) * 5 + 0.1, z: from.z + (to.z - from.z) * k }, 1, { speed: 0.1, g: 0, color: [3, 1.2, 0.3], life: 0.25, size: 0.2 });
-      if (k < 1) return; off(); const p = to.clone().setY(0.4); this.fx.explosion(p, r); this.audio.play('explosion', { pos: p, range: 90, vol: 0.7 });
-      for (const q of [this.player, ...this.allies]) if (dist2D(q.pos, to) < r && q.pos.y < 2) { if (q.shake) q.shake(0.4); q.takeDamage(dmg, { from: to, attacker, parryable: false }); }
+      this.fx.burst({ x: from.x + (to.x - from.x) * k, y: from.y * (1 - k) + to.y * k + Math.sin(k * Math.PI) * 5 + 0.1, z: from.z + (to.z - from.z) * k }, 1, { speed: 0.1, g: 0, color: [3, 1.2, 0.3], life: 0.25, size: 0.2 });
+      if (k < 1) return; off(); const p = to.clone().setY(to.y + 0.4); this.fx.explosion(p, r); this.audio.play('explosion', { pos: p, range: 90, vol: 0.7 });
+      for (const q of [this.player, ...this.allies]) if (dist2D(q.pos, to) < r && q.pos.y - to.y < 2) { if (q.shake) q.shake(0.4); q.takeDamage(dmg, { from: to, attacker, parryable: false }); }
     });
   }
 

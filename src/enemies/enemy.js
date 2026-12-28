@@ -12,7 +12,7 @@ export class Enemy {
     const d = this.def = DATA[type] || opts.def;
     this.game = game; this.type = type; this.opts = opts;
     this.hp = this.maxHp = opts.hp || d.hp;
-    this.pos = new Vector3(x, opts.y || 0, z);
+    this.pos = new Vector3(x, (opts.y || 0) + game.world.ground(x, z), z);
     this.yaw = opts.yaw ?? rand(6.28);
     this.radius = d.radius || 0.36;
     this.actor = new Actor({ ...d.model, ...opts.model });
@@ -142,7 +142,7 @@ export class Enemy {
     }
     const y = this.pos.y;
     this.world().move(this.pos, Math.min(0.38, this.radius), 1.7, this.vel.x * dt, 0, this.vel.z * dt, 0.35);
-    this.pos.y = this.opts.y ? y : 0;
+    this.pos.y = this.opts.y ? y : this.world().ground(this.pos.x, this.pos.z);
     const p = this.game.player, dx = this.pos.x - p.pos.x, dz = this.pos.z - p.pos.z, d = Math.hypot(dx, dz), m = this.radius + 0.4;
     if (d < m && d > 0.01 && Math.abs(p.pos.y - this.pos.y) < 1.6) { this.pos.x = p.pos.x + dx / d * m; this.pos.z = p.pos.z + dz / d * m; }
     this.actor.speed = Math.hypot(this.vel.x, this.vel.z);
@@ -252,12 +252,12 @@ export class Enemy {
     if (k === 'slam') {
       this.actor.pose = 'slamup'; if (this.t < D.slam.windup) return;
       g.audio.play('slam', { pos: this.pos }); g.fx.puff(this.pos, 16, [0.35, 0.32, 0.28], 2, 0.5); g.fx.ring(this.pos, D.slam.radius, 0.35, 0xffaa66, 'wave');
-      for (const q of [g.player, ...g.allies]) if (dist2D(q.pos, this.pos) < D.slam.radius && q.pos.y < 1) this.strike(q, D.slam.damage, 7);
+      for (const q of [g.player, ...g.allies]) if (dist2D(q.pos, this.pos) < D.slam.radius && q.pos.y - this.pos.y < 1) this.strike(q, D.slam.damage, 7);
       this.state = 'recover'; this.t = 0; this.slamCool = D.slam.cooldown; this.cool = D.cooldown; return;
     }
     if (k === 'grenade') {
       this.actor.pose = 'windup'; this.turn(yaw, dt, 5); if (this.t < D.windup) return;
-      const to = p.pos.clone(); to.x += (p.vel?.x || 0) * 0.45 + rand(-0.8, 0.8); to.z += (p.vel?.z || 0) * 0.45 + rand(-0.8, 0.8); g.lob(this, this.head().clone(), to.setY(0), D.flight, D.radiusHit, D.damage * this.dmgScale()); g.audio.play('thump', { pos: this.pos, range: 60 }); this.finishShot(); return;
+      const to = p.pos.clone(); to.x += (p.vel?.x || 0) * 0.45 + rand(-0.8, 0.8); to.z += (p.vel?.z || 0) * 0.45 + rand(-0.8, 0.8); g.lob(this, this.head().clone(), to.setY(g.world.ground(to.x, to.z)), D.flight, D.radiusHit, D.damage * this.dmgScale()); g.audio.play('thump', { pos: this.pos, range: 60 }); this.finishShot(); return;
     }
     this.actor.pose = 'aim'; this.turn(yaw, dt, D.burst ? 2.2 : 5);
     const eye = this.head(this.eye).clone(); eye.y -= 0.25;

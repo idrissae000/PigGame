@@ -61,7 +61,7 @@ export class Weapons {
     const killed = e.takeDamage(final, { weapon: this.cur, head, mouth: h?.mouth, dir, ...extra });
     if (cold && !killed) g.abilities.chill(e);
     if (!extra.dot) { g.hud.hitmarker(killed, head); g.audio.play(head ? 'head' : 'hit'); }
-    if (killed && this.def.killExplosion && !extra.chain) { const k = this.def.killExplosion; g.explode(e.pos.clone().setY(1), k.radius, final * k.fraction, { chain: true, weapon: this.cur }); }
+    if (killed && this.def.killExplosion && !extra.chain) { const k = this.def.killExplosion; g.explode(e.pos.clone().setY(e.pos.y + 1), k.radius, final * k.fraction, { chain: true, weapon: this.cur }); }
     return killed;
   }
 

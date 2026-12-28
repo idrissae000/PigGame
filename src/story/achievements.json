@@ -13,5 +13,7 @@
   "max_level": { "name": "Max Level", "desc": "Reach Level 3" },
   "piglets": { "name": "This Little Piggy", "desc": "Squeeze all five hidden rubber pigs", "hidden": true },
   "rooting": { "name": "Rooting Around", "desc": "Find every secret", "hidden": true },
+  "raider": { "name": "Side of Bacon", "desc": "Raid every side base in one playthrough" },
+  "good_neighbour": { "name": "Good Neighbour", "desc": "Finish every side quest in one playthrough" },
   "big_spender": { "name": "Big Spender", "desc": "Spend 20,000 bacon" }
 }

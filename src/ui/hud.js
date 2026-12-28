@@ -15,7 +15,7 @@ export class Hud {
       <div class="play">
         <div class="cross"><i></i><i></i><i></i><i></i><b></b></div><div class="hitm"></div><div class="dmg"></div><div class="parryfx">PARRY</div>
         <div class="stealth"><div class="eye"><span></span></div><small></small></div>
-        <div class="tl"><div class="obj"></div><div class="wave"></div></div>
+        <div class="tl"><div class="obj"></div><div class="side"></div><div class="wave"></div></div>
         <div class="tr"><div class="bacon"><span class="n">0</span><small>BACON</small></div><div class="lvl"><span></span><div class="bar"><i></i></div></div></div>
         <div class="bl"><div class="buffs"></div><div class="vit"><div class="armor"><i></i></div><div class="hp"><i></i><em></em></div><div class="hpn"></div></div></div>
         <div class="br"><div class="wname"></div><div class="ammo"><span class="mag"></span><span class="res"></span></div><div class="charge"><i></i></div></div>
@@ -28,7 +28,7 @@ export class Hud {
       <div class="subs"><b></b><p></p></div><div class="choice"></div><div class="title"><h1></h1><p></p></div><div class="skip">Hold <kbd>Space</kbd> to skip</div>
       <div class="wheel"></div><div class="dead"><h1>YOU DIED</h1><p></p></div>`;
     this.$ = (s) => h.querySelector(s);
-    this.q = {}; for (const k of ['cross', 'hitm', 'dmg', 'parryfx', 'stealth', 'obj', 'wave', 'buffs', 'wname', 'mag', 'res', 'prompt', 'marks', 'boss', 'warn', 'pa', 'toasts', 'lbox', 'lids', 'fade', 'subs', 'choice', 'title', 'skip', 'wheel', 'dead', 'play', 'charge', 'abil', 'quick', 'hpn']) this.q[k] = this.$('.' + k);
+    this.q = {}; for (const k of ['cross', 'hitm', 'dmg', 'parryfx', 'stealth', 'obj', 'side', 'wave', 'buffs', 'wname', 'mag', 'res', 'prompt', 'marks', 'boss', 'warn', 'pa', 'toasts', 'lbox', 'lids', 'fade', 'subs', 'choice', 'title', 'skip', 'wheel', 'dead', 'play', 'charge', 'abil', 'quick', 'hpn']) this.q[k] = this.$('.' + k);
     this.wheelOpen = false; this.wx = 0; this.wy = 0; this.memo = {}; this.markEls = [];
   }
   set(k, v, fn) { if (this.memo[k] !== v) { this.memo[k] = v; fn(v); } }
@@ -70,7 +70,7 @@ export class Hud {
   fade(to, dur = 1, color = '#000') { this.q.fade.style.background = color; this.f = { from: parseFloat(this.q.fade.style.opacity || 0), to, dur, t: 0 }; }
 
   markers(g) {
-    const list = [...(g.stage?.markers || [])], box = this.q.marks, cam = g.gfx.camera, v = this._v ||= new Vector3();
+    const list = (g.stage?.markers || []).filter((m) => !m.near || Math.hypot(m.pos.x - g.player.pos.x, m.pos.z - g.player.pos.z) < m.near), box = this.q.marks, cam = g.gfx.camera, v = this._v ||= new Vector3();
     while (this.markEls.length < list.length) { const e = el('div', 'mark', '<i></i><span></span>'); box.append(e); this.markEls.push(e); }
     this.markEls.forEach((e, i) => {
       const m = list[i]; if (!m) { e.style.display = 'none'; return; }
@@ -95,6 +95,8 @@ export class Hud {
   parry() { this.pulse(this.q.parryfx, 'on'); }
   damageFrom(p) { const g = this.game, a = angleDiff(g.player.yaw + Math.PI, Math.atan2(p.x - g.player.pos.x, p.z - g.player.pos.z)); const e = el('i'); e.style.transform = `rotate(${-a}rad)`; this.q.dmg.append(e); setTimeout(() => e.remove(), 900); }
   objective(t) { if (t !== this.memo.obj) { this.memo.obj = t; this.q.obj.textContent = t || ''; this.pulse(this.q.obj, t ? 'new' : 'none'); } }
+  /** Second line under the objective: side quests and raids. */
+  side(t) { if (t !== this.memo.side) { this.memo.side = t; this.q.side.textContent = t || ''; } }
   wave(t) { this.q.wave.textContent = t || ''; }
   boss(b) { this.q.boss.classList.toggle('on', !!b); if (b) { this.txt(this.$('.boss span'), 'bn', b.name); this.$('.boss i').style.width = clamp(b.hp / b.maxHp, 0, 1) * 100 + '%'; } }
   warn(t) { this.txt(this.q.warn, 'warn', t || ''); this.q.warn.classList.toggle('on', !!t); }
@@ -107,5 +109,5 @@ export class Hud {
   title(big, small = '', hold = 3) { const t = this.q.title; t.children[0].textContent = big; t.children[1].textContent = small; this.pulse(t, 'on'); clearTimeout(this.tt); this.tt = setTimeout(() => t.classList.remove('on'), hold * 1000); }
   choice(prompt, opts, sel) { const c = this.q.choice; c.classList.toggle('on', prompt !== null); if (prompt === null) return; c.innerHTML = `<p>${esc(prompt)}</p>` + opts.map((o, i) => `<div class="${i === sel ? 'sel' : ''}"><kbd>${i + 1}</kbd>${esc(o)}</div>`).join('') + '<small>Scroll or W/S to select, click to confirm</small>'; }
   dead(v, t = '') { this.q.dead.classList.toggle('on', v); this.q.dead.children[1].textContent = t; }
-  resetStage() { this.boss(null); this.warn(''); this.pa(null); this.clearSay(); this.choice(null); this.letterbox(false); this.blink('open'); this.dead(false); this.wave(''); this.objective(''); this.q.title.classList.remove('on'); this.wheelOpen = false; this.q.wheel.classList.remove('on'); this.q.skip.classList.remove('on'); }
+  resetStage() { this.boss(null); this.warn(''); this.pa(null); this.clearSay(); this.choice(null); this.letterbox(false); this.blink('open'); this.dead(false); this.wave(''); this.objective(''); this.side(''); this.q.title.classList.remove('on'); this.wheelOpen = false; this.q.wheel.classList.remove('on'); this.q.skip.classList.remove('on'); }
 }
