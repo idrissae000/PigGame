@@ -51,6 +51,8 @@ export class Boss extends Enemy {
     for (const [k, a] of Object.entries(this.def.attacks)) { if ((a.only && a.only !== this.who) || (a.phase || 1) > this.phase || d < (a.min || 0) || d > a.max) continue; if (a.gap && this.t - (this.lastUse[k] ?? -99) < a.gap) continue; if (k === 'hose' && (this.rounds <= 0 || !this.los)) continue; if (['lunge', 'throwWeapon', 'throwFood', 'ride'].includes(k) && !this.los) continue; const w = a.weight * (k === this.prev ? 0.35 : 1); sum += w; o.push([k, w]); }
     let r = rand(sum); for (const [k, w] of o) if ((r -= w) <= 0) return (this.prev = k); return null;
   }
+  /** Where the target will be after t seconds, scaled by how well this attack leads (0 aims at where they are now). */
+  lead(a, t, y = 0) { const p = this.target, k = (a.lead || 0) * t; return new Vector3(p.pos.x + p.vel.x * k, y, p.pos.z + p.vel.z * k); }
   still(dt) { this.vel.multiplyScalar(Math.exp(-10 * dt)); }
   hands() { return this.head(new Vector3()).add(new Vector3(Math.sin(this.yaw) * 0.8, -0.4, Math.cos(this.yaw) * 0.8)); }
 
@@ -60,7 +62,7 @@ export class Boss extends Enemy {
     this.actor.pose = 'strike'; if (!s.hit) { s.hit = true; this.game.audio.play('swing', { pos: this.pos, vol: 2 }); if (d < a.max + 0.7 && Math.abs(angleDiff(this.yaw, yaw)) < 1.2) this.strike(this.target, this.dmg, 6); } return s.t > a.windup + 0.45;
   }
   lunge(dt, a, d, yaw, s) {
-    if (s.t < a.windup) { this.still(dt); this.actor.pose = 'heave'; this.turn(yaw, dt, 6); if (!s.cue) { s.cue = 1; this.game.audio.play('roar', { pos: this.pos, vol: 0.7 }); } return false; }
+    if (s.t < a.windup) { this.still(dt); this.actor.pose = 'heave'; const q = this.lead(a, d / (a.speed * this.tempo) + (a.windup - s.t) / this.tempo); this.turn(Math.atan2(q.x - this.pos.x, q.z - this.pos.z), dt, 8); if (!s.cue) { s.cue = 1; this.game.audio.play('roar', { pos: this.pos, vol: 0.7 }); } return false; }
     if (s.t < a.windup + 0.75 && !s.hit) { this.actor.pose = 'zombie'; this.vel.set(Math.sin(this.yaw) * a.speed * this.tempo, 0, Math.cos(this.yaw) * a.speed * this.tempo); if (d < this.radius + 1.3) { s.hit = true; this.strike(this.target, this.dmg, 9); } return false; }
     this.still(dt); this.actor.pose = 'strike'; return s.t > a.windup + 1.15;
   }
@@ -68,7 +70,7 @@ export class Boss extends Enemy {
   // ---- Fahad ----
   throwWeapon(dt, a, d, yaw, s) {
     this.still(dt); this.turn(yaw, dt, 6); if (s.t < a.windup) { this.actor.pose = 'windup'; return false; } this.actor.pose = 'strike';
-    if (!s.hit) { s.hit = true; const o = this.hands(), v = this.target.eye().clone(); v.y -= 0.4; v.sub(o).normalize(); this.game.projectiles.enemyShot(this, o, v, a.speed, this.dmg * this.dmgScale(), { mesh: 'cleaver', spin: 18, pad: 0.25 }); this.game.audio.play('swing', { pos: this.pos, vol: 2 }); } return s.t > a.windup + 0.4;
+    if (!s.hit) { s.hit = true; const o = this.hands(), v = this.lead(a, d / a.speed, this.target.eye().y - 0.4); v.sub(o).normalize(); this.game.projectiles.enemyShot(this, o, v, a.speed, this.dmg * this.dmgScale(), { mesh: 'cleaver', spin: 18, pad: 0.25 }); this.game.audio.play('swing', { pos: this.pos, vol: 2 }); } return s.t > a.windup + 0.4;
   }
   bellySlam(dt, a, d, yaw, s) {
     const g = this.game; s.locked = true; this.still(dt); const cue = a.windup - 0.42 * this.tempo; // the cue is always 0.42 real seconds
@@ -95,7 +97,7 @@ export class Boss extends Enemy {
   }
   throwFood(dt, a, d, yaw, s) {
     this.still(dt); this.turn(yaw, dt, 7); this.actor.pose = (s.t % 0.34) < 0.2 ? 'windup' : 'strike';
-    if (s.t > a.windup + s.n * 0.34 && s.n < a.count) { s.n++; const o = this.hands(), v = this.target.eye().clone(); v.y -= 0.5; v.x += rand(-0.6, 0.6); v.z += rand(-0.6, 0.6); v.sub(o).normalize(); this.game.projectiles.enemyShot(this, o, v, a.speed, a.damage * this.dmgScale(), { mesh: 'food', spin: 8, pad: 0.25, blockTo: a.blocked }); this.game.audio.play('swing', { pos: this.pos }); }
+    if (s.t > a.windup + s.n * 0.34 && s.n < a.count) { s.n++; const o = this.hands(), v = this.lead(a, d / a.speed, this.target.eye().y - 0.5); v.x += rand(-0.6, 0.6); v.z += rand(-0.6, 0.6); v.sub(o).normalize(); this.game.projectiles.enemyShot(this, o, v, a.speed, a.damage * this.dmgScale(), { mesh: 'food', spin: 8, pad: 0.25, blockTo: a.blocked }); this.game.audio.play('swing', { pos: this.pos }); }
     return s.n >= a.count && s.t > a.windup + a.count * 0.34 + 0.3;
   }
 

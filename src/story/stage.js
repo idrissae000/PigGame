@@ -84,7 +84,7 @@ export class Stage {
   async clearArea(text, tag, list = [], { cap = 16, show } = {}) {
     const q = [...list], total = q.length + this.hostiles(tag).length; let t = 0;
     await this.until(() => {
-      if (q.length && this.time > t && this.hostiles(tag).length < cap) { t = this.time + 0.35; const [type, x, z, o] = q.shift(); this.spawn(type, x, z, { ...o, tag }); }
+      if (q.length && this.time > t && this.hostiles(tag).length < cap) { t = this.time + 0.35; const P = this.game.player, i = Math.max(0, q.slice(0, 10).findIndex(([, x, z, o]) => o?.y || dist2D({ x, z }, P.pos) > 45 || (dist2D({ x, z }, P.pos) > 9 && !this.world.sees(P.eye(), { x, y: 1.5, z })))), [type, x, z, o] = q.splice(i, 1)[0]; /* out of sight first */ this.spawn(type, x, z, { ...o, tag }); }
       const alive = this.hostiles(tag), left = alive.length + q.length; this.stragglers(q.length ? [] : alive);
       if (!show || show()) this.objective(`${text}. ${left} of ${total} left`);
       return !left;

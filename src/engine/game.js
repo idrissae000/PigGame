@@ -95,11 +95,12 @@ export class Game {
   capEnemies() {
     let extra = -LIMITS.corpses, alive = 0; for (const e of this.enemies) if (!e.dead) alive++; else if (!e.boss && !e.opts.lootable && e.corpseT > 1.5) extra++;
     if (extra > 0) for (const e of this.enemies.filter((q) => q.dead && !q.boss && !q.opts.lootable && q.corpseT > 1.5).sort((a, b) => a.corpseT - b.corpseT).slice(0, extra)) e.corpseT = 1.5;
-    if (alive <= LIMITS.enemiesDrawn) { for (const e of this.enemies) e.lod = false; return; }
+    const room = LIMITS.enemiesDrawn - this.allies.length; // allies are full models too, so they share the budget
+    if (alive <= room) { for (const e of this.enemies) e.lod = false; return; }
     const p = this.player.pos, far = this.enemies.filter((e) => !e.dead && !e.boss && e.actor.root.visible);
     // Soldiers count as closer, so their aim tells stay readable; so do current models, so nobody flickers at the cut-off.
     for (const e of far) e.rank = dist2D(e.pos, p) - (e.isPig ? 10 : 0) - (e.def.elite ? 15 : 0) - (e.lod ? 0 : 2);
-    far.sort((a, b) => a.rank - b.rank).forEach((e, i) => { e.lod = i >= LIMITS.enemiesDrawn && !e.cured && !e.def.passive; if (i >= LIMITS.enemiesDrawn) e.actor.root.visible = false; });
+    far.sort((a, b) => a.rank - b.rank).forEach((e, i) => { e.lod = i >= room && !e.cured && !e.def.passive; if (i >= room) e.actor.root.visible = false; });
   }
 
   // ---- stages ----

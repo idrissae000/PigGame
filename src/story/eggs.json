@@ -20,8 +20,8 @@
     { "id": "tutorial", "x": 95, "y": 0.8, "z": -30, "label": "Read the headstone", "title": "A small headstone", "text": "HERE LIES\nTHE GUY WHO SAID\n“IT'S PROBABLY JUST A COLD”\n\nHe was right for almost four hours.", "boxes": [["concrete", 95, 0, -31.2, 1, 1.2, 0.24]], "signs": [["PROBABLY\nJUST A COLD", 95, 0.8, -31.06, 0.8, 0.45, 0, "#2a2824"]] }
   ],
   "c3_assault": [
-    { "id": "pig_siege", "kind": "pig", "x": 9, "z": -147, "yaw": -0.6 },
-    { "id": "review", "x": -9, "y": 1.4, "z": -60, "label": "Read the performance review", "title": "ANNUAL PERFORMANCE REVIEW: GUARD 14", "text": "PUNCTUALITY: Good\nMARKSMANSHIP: Stands still for 0.6 seconds before every shot. We have talked about this.\nTEAMWORK: Will not help unless the intruder is within sixteen metres.\nPRISONERS LOST: 1\n\nEMPLOYEE COMMENTS: “He crouched. What was I supposed to do, look down?”" }
+    { "id": "pig_siege", "kind": "pig", "x": 40, "z": -159.5, "yaw": -0.6 },
+    { "id": "review", "x": -9, "y": 1, "z": -59, "label": "Read the performance review", "title": "ANNUAL PERFORMANCE REVIEW: GUARD 14", "text": "PUNCTUALITY: Good\nMARKSMANSHIP: Stands still for 0.6 seconds before every shot. We have talked about this.\nTEAMWORK: Will not help unless the intruder is within sixteen metres.\nPRISONERS LOST: 1\n\nEMPLOYEE COMMENTS: “He crouched. What was I supposed to do, look down?”" }
   ],
   "c3_yoshi": [
     { "id": "sticky", "x": 2.4, "y": 1, "z": -6.9, "label": "Read the sticky note", "title": "Sticky note on the monitor", "text": "PASSWORD: password\n\n(changed after the incident)\n\nPASSWORD: password1" }

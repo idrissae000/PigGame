@@ -38,16 +38,19 @@
 - After the friends' ping there is a 10-minute rescue clock. Curing a friend costs one Level 2 Cure (one is given free). The last unsacrificed friend cannot be cured, because the story needs a sacrifice.
 - Someone playing as Saad, Abdullah or Burger has only two friends to find, so they cannot earn Savior or buy The Blade of Zelda in that run.
 - Lore Hunter counts the 12 posters and 3 story broadcasts, not the random PA lines.
-- Fahad: Belly Slam does 180 damage, 280 in phase 2 (of 1000 health), and only a parry stops it. Boss windups and attack frequency are my values.
+- Fahad: 18,000 health, then 34,000. `tempo` in bosses.json (1.7, then 2.1) speeds up every windup, recovery, cooldown and animation; attack numbers are written at tempo 1. Lunges and throws lead a moving target (`lead`). Belly Slam does 180 damage, 280 in phase 2 (of 1000 health), and only a parry stops it. Boss windups and attack frequency are my values.
 - Brutes are melee with a charge. Hard mode adds 28% enemy damage.
 - Ctrl is crouch, so Ctrl+W can close the tab: the game asks before leaving, and C also crouches.
 
 ### Balance and features pass (2026-12-28, overrides the brief)
 - Player health is 1000. Armor, overshield potions and regeneration were scaled to match; old saves are migrated (save `v: 2`). Enemy damage is lower outright. Boss numbers went up, but take a smaller share of health than before.
 - Living enemies are capped at 72 (`LIMITS.hostiles`). Only the nearest 24 get a full model; the rest are drawn in one instanced call by `src/enemies/crowd.js` but still think, move and take damage. Do not raise `enemiesDrawn` without checking GPU load.
-- Kill-all objectives use `s.clearArea()`: fixed total, on-screen countdown, last five marked, stuck enemies moved within reach. Use it instead of a bare `cleared()`. The assault saves progress per area (`flags.assault`). The chapter 1 plaza is still a scripted loss, now with a timer.
+- Kill-all objectives use `s.clearArea()`: fixed total, on-screen countdown, last five marked, stuck enemies moved within reach. Use it instead of a bare `cleared()`. The assault saves progress per fight (`flags.siege`). The chapter 1 plaza is still a scripted loss, now with a timer.
 - Ability cooldowns halved. Nate's Jacket: 10 s invincible, 15 s ice weapons (1.5x damage, slow). Lucky Bastard hits every hostile except bosses, and refunds the flip if nobody is in range.
 - Hand of Doom needs no kills: left click punches, hold right click for the blast.
+- Parrying a melee hit stuns the attacker for 3 s (ranged 2 s, bosses 1.5 s), opens it to 1.5x damage and staggers enemies within 3.5 m (`onParried`).
+- Finale: set in a new, larger base (`src/story/fortress.js`), four fights, about 170 enemies. Elite types used only there: razor, bulwark (front shield: flank, blast, or stun it), grenadier, gunner, champion.
+- Finale allies: every playable character except the player, the one sacrificed and any who were lost. Obi, Abdul and Hamzah are never in danger, so they always come. Kits and `SHARE` / `BOSS_SHARE` (how much of their damage counts) are in `src/story/allies.js`.
 - V switches first / third person (`src/player/body.js`, `Player.chaseCamera`). Shots go where the crosshair points.
 - Respawning gives 3 s of invulnerability (`player.invulnT`).
 - Cutscene camera: `orbit`, `fovTo`, `hold`, `stand`, and automatic cuts between angles on the speaker (`src/cutscenes/angles.js`).
