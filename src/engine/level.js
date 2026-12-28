@@ -190,7 +190,7 @@ export class Level {
     return this.panel(x, y, z, w, h, yaw, (g, W, H) => {
       if (bg) { g.fillStyle = bg; g.fillRect(0, 0, W, H); }
       const lines = text.split('\n'); let s = H / lines.length * 0.78;
-      const f = (q) => `900 ${q}px Impact, "Arial Narrow", sans-serif`;
+      const f = (q) => `${q}px Impact, "Arial Narrow", sans-serif`;
       g.font = f(s); const m = Math.max(...lines.map((l) => g.measureText(l).width)); if (m > W * 0.92) { s *= W * 0.92 / m; g.font = f(s); }
       g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
       lines.forEach((l, i) => g.fillText(l, W / 2, H * (i + 0.5) / lines.length + s * 0.04));
@@ -198,7 +198,7 @@ export class Level {
   }
 
   finish() {
-    this.pool = Array.from({ length: Math.min(LIGHT_POOL, this.virtual?.length || 0) }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); this.group.add(l); return l; });
+    this.pool = Array.from({ length: Math.min(this.poolSize || LIGHT_POOL, this.virtual?.length || 0) }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); this.group.add(l); return l; });
     for (const [k, geos] of this.batches) {
       const name = k.replace('|ns', ''), mesh = new THREE.Mesh(mergeGeometries(geos), mat(name));
       const glow = name.startsWith('glow:') || name === 'glass';

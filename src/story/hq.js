@@ -8,11 +8,11 @@ const S = CH.scenes;
 
 export const hq = {
   id: 'hq', chapter: 2, title: 'Resistance HQ', bounds: { x0: -20, z0: -22, x1: 20, z1: 14 }, seed: 41, start: [0, 9.5, 0], noAbility: true, ambience: { drone: 0.35 },
-  env: { top: '#0b1016', bottom: '#1a2530', glow: '#2a4a58', fog: '#0d1318', fogDensity: 0.012, hemi: ['#86a4b8', '#2a3036', 0.65], env: 0.6, exposure: 1.45, sat: 0.95 },
+  env: { top: '#0b1016', bottom: '#1a2530', glow: '#2a4a58', fog: '#0d1318', fogDensity: 0.012, hemi: ['#86a4b8', '#2a3036', 0.9], env: 0.7, exposure: 1.6, sat: 0.95 },
   build(s) {
-    const L = s.level;
+    const L = s.level; L.poolSize = 14;
     L.ground('hull', 0, -4, 40, 36); L.wall('hull', 0, 12, 36, 5, 'x'); L.wall('hull', -18, 0, 24, 5, 'z'); L.wall('hull', 18, 0, 24, 5, 'z'); L.wall('hull', 0, -12, 36, 5, 'x', [[-10, 2.4, 2.4]]); L.roof('hull', 0, 0, 36.4, 24.4, 5);
-    for (const z of [-8, 0, 8]) { L.deco('metal', 0, 4.6, z, 36, 0.35, 0.4); for (const x of [-12, 0, 12]) { L.deco('glow:#bfe4ff:2.4', x, 4.5, z, 3.4, 0.06, 0.24); L.light(x, 4.1, z, '#bfe0ff', 20, 14); } }
+    for (const z of [-8, 0, 8]) { L.deco('metal', 0, 4.6, z, 36, 0.35, 0.4); for (const x of [-12, 0, 12]) { L.deco('glow:#bfe4ff:2.4', x, 4.5, z, 3.4, 0.06, 0.24); L.light(x, 4.1, z, '#bfe0ff', 42, 16); } }
     for (const x of [-17.7, 17.7]) L.deco('glow:#e2503f:2', x, 0.25, 0, 0.05, 0.05, 23); for (const x of [-8, 8]) for (const z of [-9, 9]) L.box('metal', x, 0, z, 0.8, 5, 0.8);
     // Holo table
     L.cyl('metal', 0, 0, 0.7, 1.5, 1.15, 0.9, { seg: 24 }); L.cyl('glow:#4fd8ff:1.6', 0, 0.9, 0.7, 1.3, 1.3, 0.02, { seg: 32, collide: false }); for (let i = 0; i < 26; i++) { const a = L.rng() * 7, r = L.rng(); L.deco('glow:#2fa8d8:1.2', Math.cos(a) * r, 0.92, 0.7 + Math.sin(a) * r, 0.1 + L.rng() * 0.12, 0.06 + L.rng() * 0.4, 0.1 + L.rng() * 0.12); } L.light(0, 1.7, 0.7, '#4fd8ff', 9, 7);
@@ -29,7 +29,7 @@ export const hq = {
     L.deco('hull', -10, 0, -11.93, 2.4, 2.4, 0.1, 0.012); L.sign('MAINTENANCE. NOT A SECRET ROOM.', -10, 2.75, -11.77, 2.6, 0.22, 0, '#8fa0a8'); L.deco('glow:#ff6ad0:1.2', -8.83, 0, -11.86, 0.02, 2.35, 0.02);
     L.room('brick', -10, -16.5, 9, 8.6, 3, { s: [[0, 2.4, 2.4]] }); L.roof('concrete', -10, -16.5, 9.4, 9, 3); L.light(-10, 2.5, -16, '#ff8ad8', 16, 9);
     L.sign('MADE FOR, AND ABOUT,\nTHESE ABSOLUTE PIGS', -10, 2.35, -20.55, 5.4, 0.9, 0, '#ff9ade', null, 1.6); L.sign('OBI  ·  ABDUL  ·  HAMZAH\nSAAD  ·  ABDULLAH  ·  BURGER', -10, 1.35, -20.55, 5.4, 0.8, 0, '#ece4d4'); ['Obi: still cold', 'Abdul: called tails', 'Hamzah: a joke, dawg'].forEach((t, i) => L.sign(t, -14.25, 2.1 - i * 0.5, -16.5, 3, 0.34, Math.PI / 2, '#e8b64c')); ['Saad: 20 rounds', 'Abdullah: excused', 'Burger: ask about Ralph'].forEach((t, i) => L.sign(t, -5.75, 2.1 - i * 0.5, -16.5, 3, 0.34, -Math.PI / 2, '#e8b64c'));
-    L.desk(-10, -18.6, 2.4, 0.9); L.screen(-10, 0.95, -18.7, 0.9, 0.5, 0, '#ff9ade', 1.2); for (let i = 0; i < 6; i++) L.chair(-12.5 + i, -15 + (i % 2) * 0.7, Math.PI + 0.2 * i);
+    L.desk(-10, -18.6, 2.4, 0.9); L.screen(-11.2, 0.82, -18.7, 0.5, 0.3, 0, '#ff9ade', 1.2); for (let i = 0; i < 6; i++) L.chair(-12.5 + i, -15 + (i % 2) * 0.7, Math.PI + 0.2 * i);
   },
   async run(s) {
     const g = s.game, p = g.profile, F = p.flags, john = s.actor(CAST.johnhuman, 0, -1.1, 0), A = { 'john human': john }; s.actor(CAST.joker, -14.6, -3, Math.PI / 2); s.actor(CAST.johnarmor, 14.6, 3, -Math.PI / 2);

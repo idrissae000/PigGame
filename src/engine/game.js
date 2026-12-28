@@ -20,6 +20,7 @@ import { Hud } from '../ui/hud.js';
 import { Menus } from '../ui/menus.js';
 import { angleDiff, clamp, dist2D } from './utils.js';
 
+const UP = { x: 0, y: 1, z: 0 };
 const FWD_BACK = 1.9; // how far round behind an enemy counts as "from behind" (radians off their facing)
 
 /** Owns every system, the main loop, and the stage lifecycle. */
@@ -66,6 +67,7 @@ export class Game {
       this.projectiles.update(dt); if (this.stage !== s) return;
       this.pickups.update(dt); this.interaction();
     }
+    if (s.def.rain) { this.roofT = (this.roofT || 0) - dt; if (this.roofT <= 0) { this.roofT = 0.2; const c = this.gfx.camera.position; this.fx.rain.visible = !s.world.raycast(c, UP, 12); } }
     this.gfx.showGun = !this.cinematic && !this.player.dead && !s.def.unarmed;
     this.propaganda.update(dt);
     this.fx.update(dt, this.gfx.camera.position, s.level.fires);
@@ -102,13 +104,13 @@ export class Game {
   newStory(character) { this.profile.newRun(character); this.beginPlay(() => this.loadStage('c1_street')); }
   continueStory() { this.beginPlay(() => this.loadStage(this.profile.run.stage)); }
   survival() { this.beginPlay(() => this.loadStage('survival')); }
-  async beginPlay(fn) { this.audio.start(); this.menus.hide(); await this.input.lock(); fn(); if (!this.input.active) this.pause(); }
+  async beginPlay(fn) { this.audio.start(); this.menus.hide(); await this.input.lock(); this.input.flush(); fn(); if (!this.input.active) this.pause(); }
   toMenu() { this.profile.save(); this.uiOpen = false; this.paused = true; this.abilities.reset(); this.input.unlock(); this.audio.hush(); this.loadBackdrop(); this.menus.show('main'); }
   pause() { if (this.paused) return; this.paused = true; this.input.unlock(); this.audio.hush(); this.menus.show('pause'); }
-  async resume() { this.menus.hide(); this.audio.start(); const ok = await this.input.lock(); if (!ok && !this.input.active) { this.menus.show('pause', 'Your browser needs a moment before it recaptures the mouse. Click Resume again.'); return; } this.paused = false; this.last = performance.now(); }
+  async resume() { this.menus.hide(); this.audio.start(); const ok = await this.input.lock(); if (!ok && !this.input.active) { this.menus.show('pause', 'Your browser needs a moment before it recaptures the mouse. Click Resume again.'); return; } this.input.flush(); this.paused = false; this.last = performance.now(); }
   /** Open a blocking menu (vendor, note) over gameplay. Resolves when closed. */
   openUi(name, arg) { this.uiOpen = true; this.input.unlock(); return new Promise((ok) => { this.uiDone = ok; this.menus.show(name, arg); }); }
-  async closeUi() { this.menus.hide(); const ok = await this.input.lock(); this.uiOpen = false; this.input.endFrame(); this.uiDone?.(); this.uiDone = null; if (!ok && !this.input.active) this.pause(); }
+  async closeUi() { this.menus.hide(); const ok = await this.input.lock(); this.uiOpen = false; this.input.flush(); this.uiDone?.(); this.uiDone = null; if (!ok && !this.input.active) this.pause(); }
 
   // ---- combat events ----
   onPlayerDeath() {

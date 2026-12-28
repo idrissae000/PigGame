@@ -72,7 +72,7 @@ const RECIPES = {
   dirt: { tile: 5, bump: 4, paint: (x, y, n) => { const v = n(x, y, 5), g = n(x, y, 40, 3); return { c: mix([0.2, 0.155, 0.11], [0.13, 0.14, 0.09], v).map((q) => q * (0.6 + g * 0.9)), h: g * 0.7 + v * 0.5, r: 0.95 }; } },
   grass: { tile: 5, bump: 5, paint: (x, y, n) => { const v = n(x, y, 5), g = n(x, y, 64, 2); return { c: mix([0.16, 0.27, 0.09], [0.28, 0.33, 0.13], v).map((q) => q * (0.5 + g)), h: g, r: 0.95 }; } },
   hazard: { tile: 2, bump: 1, paint: (x, y, n) => { const s = Math.floor((x + y) / 32) % 2, g = n(x, y, 12); return { c: tint(s ? [0.75, 0.55, 0.08] : [0.08, 0.08, 0.08], 0.5 + g * 0.8), h: g, r: 0.6 }; } },
-  hull: { tile: 4, bump: 1.6, paint: (x, y, n) => { const a = x % 128, b = y % 64, seam = a < 2 || b < 2, g = n(x, y, 12); return { c: tint([0.17, 0.19, 0.22], seam ? 0.35 : 0.8 + g * 0.4), h: seam ? 0 : 0.6, r: 0.35 + g * 0.3 }; }, metalness: 0.4 },
+  hull: { tile: 4, bump: 1.6, paint: (x, y, n) => { const a = x % 128, b = y % 64, seam = a < 2 || b < 2, g = n(x, y, 12); return { c: tint([0.36, 0.39, 0.43], seam ? 0.35 : 0.8 + g * 0.4), h: seam ? 0 : 0.6, r: 0.35 + g * 0.3 }; }, metalness: 0.4 },
 };
 
 function facade(seed, base, style) {

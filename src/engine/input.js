@@ -48,12 +48,21 @@ export class Input {
   get active() { return this.locked || this.forced; }
   async lock() {
     if (this.forced || this.locked) return true;
-    try { await this.canvas.requestPointerLock(); return true; } catch { return false; }
+    // The promise can settle before pointerlockchange fires (and older browsers return none), so wait for the event.
+    const changed = new Promise((ok) => {
+      const done = () => { clearTimeout(t); document.removeEventListener('pointerlockchange', done); document.removeEventListener('pointerlockerror', done); ok(); };
+      const t = setTimeout(done, 1000); document.addEventListener('pointerlockchange', done); document.addEventListener('pointerlockerror', done);
+    });
+    try { await this.canvas.requestPointerLock(); } catch { return false; }
+    if (document.pointerLockElement !== this.canvas) await changed;
+    return (this.locked = document.pointerLockElement === this.canvas);
   }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
   isDown(a) { return (this.settings.binds[a] || []).some((c) => this.down.has(c)); }
   pressed(a) { return (this.settings.binds[a] || []).some((c) => this.edges.has(c)); }
   consume(a) { for (const c of this.settings.binds[a] || []) this.edges.delete(c); }
   label(a) { return codeName((this.settings.binds[a] || [])[0]); }
+  /** Forget held keys and clicks, so the click that closes a menu does not also shoot. */
+  flush() { this.down.clear(); this.endFrame(); }
   endFrame() { this.edges.clear(); this.dx = 0; this.dy = 0; }
 }

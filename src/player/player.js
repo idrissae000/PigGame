@@ -10,7 +10,7 @@ export class Player {
     this._eye = new Vector3(); this.yaw = 0; this.pitch = 0; this.reset();
   }
   reset() {
-    this.hp = this.maxHp = BASE.hp; this.over = 0; this.overT = 0; this.dead = false; this.crouched = false; this.eyeH = 1.62; this.vy = 0; this.grounded = true;
+    this.hp = this.maxHp = BASE.hp; this.over = 0; this.overT = 0; this.dead = false; this.safe = false; this.crouched = false; this.eyeH = 1.62; this.vy = 0; this.grounded = true;
     this.hurtT = 99; this.parryT = 0; this.parryCd = 0; this.blocking = false; this.bob = 0; this.trauma = 0; this.recoil = 0; this.stepD = 0; this.speedNow = 0; this.minHp = 0;
     this.vel.set(0, 0, 0); this.kick.set(0, 0, 0); this.buffs = {}; this.stunned = 0; this.mounted = false; this.roll = 0; this.moveMul = 1; this.lockMove = false;
   }
@@ -29,7 +29,7 @@ export class Player {
   /** Returns 'parried' | 'miss' | true. info: {from, attacker, unblockable, parryable, blockTo} */
   takeDamage(n, info = {}) {
     const g = this.game;
-    if (this.dead || g.cinematic || this.god) return 'miss';
+    if (this.dead || g.cinematic || this.god || this.safe) return 'miss';
     if (info.blockTo !== undefined && this.parryT > 0) this.blocking = true; // chips through a parry too
     else if (this.parryT > 0 && info.parryable !== false) {
       this.parryCd = 0; g.fx.flash(this.eye().addScaledVector(this.dir(), 0.8), 0x99ccff, 30, 8); g.audio.play('parry'); g.hud.parry(); this.shake(0.15); g.stats.parries = (g.stats.parries || 0) + 1;

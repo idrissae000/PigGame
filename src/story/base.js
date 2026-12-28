@@ -3,7 +3,7 @@ import CAST from './cast.json';
 import { poster, readable } from './props.js';
 
 const S = CH.scenes;
-const NIGHT = { top: '#0a0f1a', bottom: '#262c38', glow: '#3a3240', clouds: 1, fog: '#14181f', fogDensity: 0.022, sun: { color: '#8fa6d0', intensity: 1.1, dir: [0.4, 0.8, 0.3] }, hemi: ['#6a7894', '#2c2824', 0.7], env: 0.5, exposure: 1.6, sat: 0.8 };
+const NIGHT = { top: '#0a0f1a', bottom: '#262c38', glow: '#3a3240', clouds: 1, fog: '#14181f', fogDensity: 0.022, sun: { color: '#8fa6d0', intensity: 2, dir: [0.4, 0.8, 0.3] }, hemi: ['#7f8eac', '#3c3630', 1.1], env: 0.6, exposure: 1.9, sat: 0.8 };
 
 /** Fahad's base: cell, hallway, "left, first right", then the guarded yard. */
 export function buildBase(s) {

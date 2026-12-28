@@ -22,7 +22,7 @@ export class Sequencer {
     finally { if (g.stage === stage) { g.cinematic = false; g.hud.letterbox(false); g.hud.clearSay(); g.input.endFrame(); this.cam = null; g.gfx.camera.fov = g.settings.fov; g.gfx.camera.updateProjectionMatrix(); } }
   }
   /** Dialogue over live gameplay: no camera or control changes. */
-  async bark(stage, lines) { for (const l of lines) { const t = this.text(l.say); this.game.hud.say(this.name(l.who), t); await stage.wait(l.dur || this.dur(t)); } this.game.hud.clearSay(); }
+  async bark(stage, lines) { for (const l of lines) { const t = this.text(l.say); this.game.hud.say(this.name(l.who), t); this.game.audio.speak(t, { who: l.who, kind: 'dialogue' }); await stage.wait(l.dur || this.dur(t)); } this.game.hud.clearSay(); }
   dur(t) { return Math.max(1.6, 0.9 + t.length * 0.052); }
 
   async play(stage, steps) {
@@ -30,7 +30,7 @@ export class Sequencer {
     for (const s of steps) {
       if (s.say !== undefined) {
         const t = this.text(s.say), a = this.actors[s.who?.toLowerCase()], was = a?.pose; if (a && ['idle', 'talk'].includes(was)) a.pose = 'talk';
-        if (!this.skip) { g.hud.say(this.name(s.who), t, s.style); const end = stage.time + (s.dur || this.dur(t)), min = stage.time + 0.2; await stage.until(() => this.skip || this.instant || stage.time >= end || (stage.time > min && (g.input.pressed('fire') || g.input.pressed('interact') || g.input.pressed('jump')))); }
+        if (!this.skip) { g.hud.say(this.name(s.who), t, s.style); g.audio.speak(t, { who: s.who, kind: 'dialogue' }); const end = stage.time + (s.dur || this.dur(t)), min = stage.time + 0.2; await stage.until(() => this.skip || this.instant || stage.time >= end || (stage.time > min && (g.input.pressed('fire') || g.input.pressed('interact') || g.input.pressed('jump')))); }
         if (a && a.pose === 'talk') a.pose = was; g.hud.clearSay();
       } else if (s.shot) this.shot(s.shot, stage);
       else if (s.wait !== undefined) await this.pause(stage, s.wait);

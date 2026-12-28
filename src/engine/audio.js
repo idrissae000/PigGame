@@ -110,15 +110,10 @@ export class Audio {
       this.loops[k].g.gain.setTargetAtTime((levels[k] || 0) * this.loops[k].k, c.currentTime, 0.8);
     }
   }
-  /** Yoshi's PA voice via the browser's local text-to-speech, if one is installed. */
-  speak(text) {
-    if (!this.settings.paVoice || !window.speechSynthesis || !this.ctx) return;
-    // Only on-device voices: remote ones would send dialogue to a third party.
-    const v = speechSynthesis.getVoices().filter((x) => x.localService && x.lang.startsWith('en'));
-    if (!v.length) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.voice = v[0]; u.pitch = 0.35; u.rate = 0.86; u.volume = this.settings.volume * 0.6;
-    speechSynthesis.speak(u);
-  }
-  hush() { window.speechSynthesis?.cancel(); }
+  /**
+   * Hook for recorded or generated voices. No provider is set, so lines are captions plus the PA chime.
+   * Set `audio.voice = { speak(text, { who, kind }), stop() }` to wire one in; nothing else has to change.
+   */
+  speak(text, meta = {}) { this.voice?.speak(text, meta); }
+  hush() { this.voice?.stop(); }
 }

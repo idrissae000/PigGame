@@ -13,3 +13,35 @@
 - Meshy API key (.env MESHY_API_KEY) and Blender install are ready and waiting - just don't use them for real generation until Obi says go.
 - ElevenLabs integration for voiced lines (propaganda broadcasts, enemy barks, etc.) is planned for later, once Obi connects it - don't build real TTS calls yet, just leave hooks/stubs so it's easy to wire in later.
 - Keep building everything else (gameplay, levels, systems) at full speed with placeholders.
+
+## Build notes (solo game, Phases 1-7)
+
+### Running it
+- `npm install`, then `npm run dev`. `npm run build` writes `dist/`.
+- `?debug` in the URL exposes `window.game` in the console (`game.loadStage('c3_fahad')`, `game.player.god = true`, ...).
+- Progress is in localStorage: `undead-siege.save` and `undead-siege.settings`.
+
+### Where things are
+- Numbers and dialogue are data: `src/player/weapons.json`, `src/player/characters.json`, `src/enemies/*.json`, `src/economy/*.json`, `src/bosses/bosses.json`, `src/propaganda/*.json`, `chapters/chapter-0N.json`.
+- Each stage is an object with `build(s)` (geometry) and an async `run(s)` (script) that returns the next stage id. The list is in `src/story/stages.js`.
+- Cutscenes are JSON steps played by `src/cutscenes/sequencer.js`; the step types are listed at the top of that file.
+
+### Swapping in real art and voices
+- Characters are built by `Actor` in `src/enemies/models.js` from the `model` blocks in the JSON. Gameplay only touches `actor.pose`, `actor.speed`, `actor.root`, `actor.flash()` and a few named bones, so a GLB-backed class can replace it.
+- First-person weapons: `src/player/viewmodels.js`. Surfaces: `src/engine/materials.js`.
+- Voices are a stub. Lines show as captions and announcements add a PA chime. Every cutscene, bark and PA line calls `audio.speak(text, { who, kind })`; set `audio.voice = { speak, stop }` to connect a provider.
+- Nothing has been generated with Meshy or ElevenLabs, per the HOLD above.
+
+### Assumptions where the brief was silent
+- Added a jump, a starter pistol, knife/shiv and carbine, 1.5x headshots and slow health regeneration.
+- Level thresholds are 350 and 1,000 XP. An ammo refill costs 250 bacon. Ability cooldowns are my values.
+- After the friends' ping there is a 10-minute rescue clock. Curing a friend costs one Level 2 Cure (one is given free). The last unsacrificed friend cannot be cured, because the story needs a sacrifice.
+- Someone playing as Saad, Abdullah or Burger has only two friends to find, so they cannot earn Savior or buy The Blade of Zelda in that run.
+- Lore Hunter counts the 12 posters and 3 story broadcasts, not the random PA lines.
+- Fahad: Belly Slam does 70 damage, 110 in phase 2, and only a parry stops it. Boss windups and attack frequency are my values.
+- Brutes are melee with a charge. Hard mode adds 28% enemy damage.
+- Ctrl is crouch, so Ctrl+W can close the tab: the game asks before leaving, and C also crouches.
+
+### Not done
+- Phase 8 (multiplayer) is not started. The brief makes it a separate phase.
+- Difficulty and sound have not been judged by a person. Testing was automated, mostly with god mode on.
