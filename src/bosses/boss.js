@@ -12,7 +12,7 @@ export const BOSSES = B;
  */
 export class Boss extends Enemy {
   constructor(game, key, def, x, z, opts = {}) {
-    super(game, key, x, z, { ...opts, def }); this.boss = true; this.phase = 1; this.act = null; this.lastUse = {}; this.cool = 1.6; this.display = def.name; this.rounds = def.attacks.hose?.rounds; this.opts.def = def;
+    super(game, key, x, z, { ...opts, def }); this.boss = true; this.phase = 1; this.act = null; this.lastUse = {}; this.lastN = {}; this.n = 0; this.cool = 1.6; this.display = def.name; this.rounds = def.attacks.hose?.rounds; this.opts.def = def;
   }
   /** Speeds up everything a boss does: windups, recoveries, cooldowns, turning and the animation itself. */
   get tempo() { return this.def.tempo?.[this.phase - 1] || 1; }
@@ -47,10 +47,16 @@ export class Boss extends Enemy {
     this.applyMove(dt);
   }
   pick(d) {
+    if (this.next) { const n = this.next; this.next = null; const a = this.def.attacks[n]; if (a && d <= a.max) return this.used(n); }
     const o = []; let sum = 0;
-    for (const [k, a] of Object.entries(this.def.attacks)) { if ((a.only && a.only !== this.who) || (a.phase || 1) > this.phase || d < (a.min || 0) || d > a.max) continue; if (a.gap && this.t - (this.lastUse[k] ?? -99) < a.gap) continue; if (k === 'hose' && (this.rounds <= 0 || !this.los)) continue; if (['lunge', 'throwWeapon', 'throwFood', 'ride'].includes(k) && !this.los) continue; const w = a.weight * (k === this.prev ? 0.35 : 1); sum += w; o.push([k, w]); }
-    let r = rand(sum); for (const [k, w] of o) if ((r -= w) <= 0) return (this.prev = k); return null;
+    for (const [k, a] of Object.entries(this.def.attacks)) { if ((a.only && a.only !== this.who) || (a.phase || 1) > this.phase || d < (a.min || 0) || d > a.max) continue; if (a.gap && this.t - (this.lastUse[k] ?? -99) < a.gap) continue; if (k === 'hose' && (this.rounds <= 0 || !this.los)) continue; if (['lunge', 'throwWeapon', 'throwFood', 'ride', 'hook', 'furnace'].includes(k) && !this.los) continue; if (k === 'summon' && this.game.enemies.filter((e) => e.hostile && !e.boss).length > 1) continue;
+      // cycle: the longer an attack has gone unused, the likelier it is, and the last two are off the table. That walks through the whole kit.
+      const age = this.n - (this.lastN[k] ?? -6), w = this.def.cycle ? (age <= 2 ? 0.0001 : Math.sqrt(a.weight) * age * age) : a.weight * (k === this.prev ? 0.35 : 1); sum += w; o.push([k, w]); }
+    let r = rand(sum); for (const [k, w] of o) if ((r -= w) <= 0) return this.used(k); return null;
   }
+  used(k) { this.prev = k; this.lastN[k] = ++this.n; return k; }
+  /** Hits the player and every ally inside a circle. Returns what happened to the player. */
+  area(p, r, dmg, info = {}, low = 1.2) { const g = this.game; for (const q of g.allies) if (dist2D(q.pos, p) < r && q.pos.y < low + 1) q.takeDamage(dmg); return dist2D(g.player.pos, p) < r && g.player.pos.y < low ? g.player.takeDamage(dmg * this.dmgScale(), { from: this.pos, attacker: this, ...info }) : 'miss'; }
   /** Where the target will be after t seconds, scaled by how well this attack leads (0 aims at where they are now). */
   lead(a, t, y = 0) { const p = this.target, k = (a.lead || 0) * t; return new Vector3(p.pos.x + p.vel.x * k, y, p.pos.z + p.vel.z * k); }
   still(dt) { this.vel.multiplyScalar(Math.exp(-10 * dt)); }
@@ -90,15 +96,73 @@ export class Boss extends Enemy {
   }
   groundSlams(dt, a, d, yaw, s) {
     const g = this.game; this.still(dt); this.turn(yaw, dt, 5); const cyc = s.t % a.windup, i = Math.floor(s.t / a.windup);
-    if (i >= s.n && s.n < a.count) { s.n++; const at = g.player.pos.clone().addScaledVector(g.player.vel, 0.25).setY(0.02); s.pend = [...(s.pend || []), { at, t: s.t + a.windup }]; g.fx.ring(at, a.radius, a.windup / this.tempo, 0xff6a20, 'fill'); }
+    if (i >= s.n && s.n < a.count) { s.n++; const at = g.player.pos.clone().addScaledVector(g.player.vel, 0.1).setY(0.02); s.pend = [...(s.pend || []), { at, t: s.t + a.windup }]; g.fx.ring(at, a.radius, a.windup / this.tempo, 0xff6a20, 'fill'); }
     this.actor.pose = cyc < a.windup * 0.7 ? 'slamup' : 'strike';
-    for (const q of [...(s.pend || [])]) if (s.t >= q.t) { s.pend.splice(s.pend.indexOf(q), 1); g.audio.play('slam', { pos: q.at, vol: 0.7 }); g.fx.puff(q.at, 14, [0.35, 0.32, 0.28], 2, 0.5); g.fx.ring(q.at, a.radius, 0.35, 0xffaa66, 'wave'); g.player.shake(0.3); if (dist2D(g.player.pos, q.at) < a.radius && g.player.pos.y < 1 && g.player.takeDamage(a.damage * this.dmgScale(), { from: q.at, attacker: this }) === 'parried') this.onParried(); }
+    for (const q of [...(s.pend || [])]) if (s.t >= q.t) { s.pend.splice(s.pend.indexOf(q), 1); g.audio.play('slam', { pos: q.at, vol: 0.7 }); g.fx.puff(q.at, 14, [0.35, 0.32, 0.28], 2, 0.5); g.fx.ring(q.at, a.radius, 0.35, 0xffaa66, 'wave'); g.player.shake(0.3); if (dist2D(g.player.pos, q.at) < a.radius && g.player.pos.y < 0.3 && g.player.takeDamage(a.damage * this.dmgScale(), { from: q.at, attacker: this }) === 'parried') this.onParried(); }
     return s.t > a.windup * (a.count + 1) + 0.1;
   }
   throwFood(dt, a, d, yaw, s) {
     this.still(dt); this.turn(yaw, dt, 7); this.actor.pose = (s.t % 0.34) < 0.2 ? 'windup' : 'strike';
     if (s.t > a.windup + s.n * 0.34 && s.n < a.count) { s.n++; const o = this.hands(), v = this.lead(a, d / a.speed, this.target.eye().y - 0.5); v.x += rand(-0.6, 0.6); v.z += rand(-0.6, 0.6); v.sub(o).normalize(); this.game.projectiles.enemyShot(this, o, v, a.speed, a.damage * this.dmgScale(), { mesh: 'food', spin: 8, pad: 0.25, blockTo: a.blocked }); this.game.audio.play('swing', { pos: this.pos }); }
     return s.n >= a.count && s.t > a.windup + a.count * 0.34 + 0.3;
+  }
+
+  /** A meat hook on a chain. Unblocked, it drags the player in for a swing. */
+  hook(dt, a, d, yaw, s) {
+    const g = this.game, P = g.player; this.still(dt); const o = this.hands();
+    if (s.t < a.windup) { this.turn(yaw, dt, 7); this.actor.pose = 'windup'; g.fx.tracer(o, P.eye().clone().setY(P.eye().y - 0.5), 0xff3010, 0.014, 0.03); if (!s.cue) { s.cue = 1; g.audio.play('block', { pos: this.pos }); } g.hud.warn('HOOK'); return false; }
+    this.actor.pose = 'strike';
+    if (!s.p) { g.hud.warn(''); const v = this.lead(a, d / a.speed, P.eye().y - 0.5).sub(o).normalize(); s.end = s.t + 1.5; s.p = g.projectiles.enemyShot(this, o, v, a.speed, a.damage * this.dmgScale(), { mesh: 'hook', pad: 0.3, life: 0.75, burst: (q, T, r) => { s.p.hit = true; if (T === P && r === true && !P.blocking) { s.grab = s.t; g.hud.toast('Hooked', 'bad'); } } }); g.audio.play('swing', { pos: this.pos, vol: 2 }); }
+    if (s.grab) { const l = Math.max(d, 0.1); g.fx.tracer(o, P.eye().clone().setY(P.pos.y + 1.1), 0x9a9a9a, 0.03, 0.03); if (d > 2.9 && s.t - s.grab < 1.4) { const v = Math.min(24 * dt, d - 2.8); g.world.move(P.pos, 0.35, 1.7, (this.pos.x - P.pos.x) / l * v, 0, (this.pos.z - P.pos.z) / l * v, 0.35); return false; } this.next = 'swing'; return true; }
+    if (g.projectiles.list.includes(s.p)) { g.fx.tracer(o, s.p.pos, 0x9a9a9a, 0.03, 0.03); return false; } return s.t > a.windup + 0.5;
+  }
+  /** Several charges in a row along a marked line. Running into the wall leaves him open. */
+  bullrush(dt, a, d, yaw, s) {
+    const g = this.game, dir = new Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), o = this.pos.clone().setY(1), first = s.n === 0, wind = first ? a.windup : a.windup * 0.7; s.t0 ??= 0; const t = s.t - s.t0;
+    if (t < wind) { this.still(dt); if (t < wind - 0.35) this.turn(yaw, dt, 9); this.actor.pose = 'heave'; const h = g.world.raycast(o, dir, 34); g.fx.tracer(this.pos.clone().setY(0.12), this.pos.clone().setY(0.12).addScaledVector(dir, h ? h.t : 30), t > wind - 0.35 ? 0xffffff : 0xff2a10, 0.22, 0.03); if (!s.cue) { s.cue = 1; g.audio.play('roar', { pos: this.pos }); g.hud.warn('GET OFF THE LINE'); } return false; }
+    g.hud.warn(''); this.actor.pose = 'zombie'; const v = a.speed * this.tempo; this.vel.set(dir.x * v, 0, dir.z * v); const h = g.world.raycast(o, dir, 3); s.hits ||= new Set();
+    for (const q of [g.player, ...g.allies]) if (!s.hits.has(q) && dist2D(q.pos, this.pos) < this.radius + 1.3 && q.pos.y < 1.6) { s.hits.add(q); this.strike(q, this.dmg, 13); if (!this.act) return true; }
+    if (!(h && h.t < this.radius + 0.5) && t < wind + 2.6) return false;
+    s.n++; s.t0 = s.t; s.cue = 0; s.hits = null; this.vel.set(0, 0, 0); g.audio.play('slam', { pos: this.pos }); g.fx.puff(this.pos, 18, [0.4, 0.34, 0.3], 2.2, 0.5); g.player.shake(0.35); if (s.n < a.count[this.phase - 1]) return false;
+    this.stunT = 1.3; this.actor.pose = 'kneel'; return true;
+  }
+  /** Spins with the cleaver out, following the player. */
+  whirl(dt, a, d, yaw, s) {
+    const g = this.game; if (s.t < a.windup) { this.still(dt); this.actor.pose = 'windup'; if (!s.cue) { s.cue = 1; g.audio.play('roar', { pos: this.pos, vol: 0.7 }); this.telegraph = g.fx.ring(this.pos, a.reach, a.windup / this.tempo, 0xff2a10, 'fill'); } return false; }
+    this.actor.pose = 'aim'; this.yaw += 15 * dt; const v = a.speed * this.tempo, l = d || 1; this.vel.x += (g.player.pos.x - this.pos.x) / l * v * 5 * dt; this.vel.z += (g.player.pos.z - this.pos.z) / l * v * 5 * dt; const m = Math.hypot(this.vel.x, this.vel.z); if (m > v) this.vel.multiplyScalar(v / m);
+    const beat = Math.floor((s.t - a.windup) / 0.75); if (beat !== s.beat) { s.beat = beat; g.audio.play('swing', { pos: this.pos, vol: 2 }); g.fx.ring(this.pos, a.reach, 0.3, 0xffaa66, 'wave'); if (this.area(this.pos, a.reach, this.dmg * 0.6, {}, 2) === 'parried') { this.onParried(); return true; } }
+    if (s.t < a.windup + a.time) return false; this.stunT = 0.8; return true;
+  }
+  /** Rings of force across the whole floor. Jump each one. */
+  quake(dt, a, d, yaw, s) {
+    const g = this.game, P = g.player, R = 28, S = 13 / this.tempo, N = a.waves[this.phase - 1]; this.still(dt); s.w ||= [];
+    if (s.t < a.windup) { this.turn(yaw, dt, 5); this.actor.pose = 'slamup'; g.hud.warn('JUMP THE WAVES'); if (!s.cue) { s.cue = 1; g.audio.play('roar', { pos: this.pos }); } return false; }
+    if (s.n < N && s.t > a.windup + s.n * 2) { s.n++; s.w.push({ t: s.t, p: this.pos.clone(), hit: new Set() }); g.fx.ring(this.pos, R, R / S / this.tempo, 0xffc040, 'wave'); g.audio.play('slam', { pos: this.pos }); g.player.shake(0.5); g.fx.puff(this.pos, 18, [0.38, 0.34, 0.3], 2, 0.5); }
+    this.actor.pose = (s.t - a.windup) % 2 < 0.7 || s.n >= N ? 'strike' : 'slamup';
+    for (const w of s.w) { const r = (s.t - w.t) * S; for (const q of [P, ...g.allies]) { if (w.hit.has(q) || Math.abs(dist2D(q.pos, w.p) - r) > 0.55 || r > R) continue; if (q === P && P.pos.y > 0.3) continue; w.hit.add(q); if (q !== P) { q.takeDamage(a.damage); continue; } if (P.takeDamage(a.damage * this.dmgScale(), { from: w.p, attacker: this, unblockable: true }) === true) P.push(P.pos.x - w.p.x, P.pos.z - w.p.z, 6); } }
+    if (s.n >= N) g.hud.warn(''); return s.n >= N && s.t > s.w[N - 1].t + 2.4;
+  }
+  /** Shouts for his best. Only when most of the last ones are dead. */
+  summon(dt, a, d, yaw, s) {
+    const g = this.game, W = g.world; this.still(dt); this.actor.pose = 'slamup'; if (!s.cue) { s.cue = 1; g.audio.play('roar', { pos: this.pos }); g.hud.toast('Fahad calls his guard', 'bad'); g.fx.ring(this.pos, 8, 0.8, 0xff2a10, 'wave'); }
+    if (s.t < a.windup) return false; const list = a.calls[this.phase - 1], B = W.bounds;
+    list.forEach((type, i) => { const q = W.nearestFree(i % 2 ? B.x1 - 5 : B.x0 + 5, i < 2 ? B.z0 + 6 : B.z1 - 8); g.fx.puff({ x: q.x, y: 1, z: q.z }, 10, [0.3, 0.27, 0.25], 1.6, 0.5); g.stage.spawn(type, q.x, q.z, { tag: 'guard' }); }); return true;
+  }
+  /** The hooks on the ceiling let go. Half of what falls is aimed at the player. */
+  carcasses(dt, a, d, yaw, s) {
+    const g = this.game, B = g.world.bounds; this.still(dt); this.turn(yaw, dt, 4); this.actor.pose = 'raise'; if (!s.cue) { s.cue = 1; g.audio.play('roar', { pos: this.pos }); g.hud.warn('LOOK UP'); } s.fall ||= [];
+    if (s.n < a.count && s.t > a.windup + s.n * a.every) { const p = s.n % 2 ? new Vector3(rand(B.x0 + 4, B.x1 - 4), 0.02, rand(B.z0 + 5, B.z1 - 4)) : g.player.pos.clone().addScaledVector(g.player.vel, 0.35).setY(0.02); s.n++; s.fall.push({ p, t: s.t + a.fall }); g.fx.ring(p, a.radius, a.fall / this.tempo, 0xff2a10, 'fill'); g.audio.play('block', { pos: p, vol: 0.5 }); }
+    for (const q of [...s.fall]) { const left = q.t - s.t, y = Math.max(0, left / a.fall) ** 0.5 * 7; if (left < a.fall * 0.6) g.fx.burst({ x: q.p.x, y: y + 0.6, z: q.p.z }, 2, { speed: 0.3, g: 0, color: [0.8, 0.1, 0.08], life: 0.16, size: 0.5 }); if (left > 0) continue; s.fall.splice(s.fall.indexOf(q), 1); g.audio.play('slam', { pos: q.p }); g.fx.blood(q.p.clone().setY(0.6), { x: 0, z: 0 }, 16); g.fx.puff(q.p, 10, [0.35, 0.12, 0.1], 1.6, 0.5); this.area(q.p, a.radius, a.damage, { from: q.p, unblockable: true, parryable: false }); }
+    if (s.n >= a.count) g.hud.warn(''); return s.n >= a.count && !s.fall.length;
+  }
+  /** Breathes fire in a cone that turns slower than the player can run. */
+  furnace(dt, a, d, yaw, s) {
+    const g = this.game, H = 0.4; this.still(dt); const o = this.head().clone(), f = new Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); o.addScaledVector(f, 0.5);
+    if (s.t < a.windup) { this.turn(yaw, dt, 5); this.actor.pose = 'heave'; g.hud.warn('GET BEHIND HIM'); if (!s.cue) { s.cue = 1; g.audio.play('burp', { pos: this.pos }); } g.fx.burst(o, 2, { speed: 0.8, g: -1, color: [3, 1, 0.2], life: 0.3, size: 0.14 }); return false; }
+    g.hud.warn(''); this.actor.pose = 'aim'; this.turn(yaw, dt, 0.3);
+    for (let i = 0; i < 5; i++) { const q = this.yaw + rand(-H, H), v = rand(12, 17); g.fx.add.add({ x: o.x, y: o.y - 0.1, z: o.z, vx: Math.sin(q) * v, vy: rand(-3.2, -0.6), vz: Math.cos(q) * v, drag: 0.6, life: rand(0.5, 0.8), s0: 0.25, s1: 1.3, r: 2.4, gr: rand(0.5, 1), b: 0.12, a: 0.55 }); }
+    const beat = Math.floor((s.t - a.windup) / 0.42); if (beat !== s.beat) { s.beat = beat; g.audio.play('gas', { pos: this.pos, vol: 0.5 }); const P = g.player; for (const q of [P, ...g.allies]) { const dx = q.pos.x - this.pos.x, dz = q.pos.z - this.pos.z; if (Math.hypot(dx, dz) < a.length && Math.abs(angleDiff(this.yaw, Math.atan2(dx, dz))) < H && g.world.sees(o, q.eye())) q.takeDamage(q === P ? a.damage * this.dmgScale() : a.damage, { from: this.pos, attacker: this, unblockable: true, parryable: false }); } }
+    return s.t > a.windup + a.time;
   }
 
   // ---- lost friends ----

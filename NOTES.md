@@ -86,3 +86,10 @@
 - Gunship: circles the player about 15 m up. Guns with a red aiming line, or three marked rockets. Shot down, it falls and explodes.
 - `src/story/war.js` adds guns on the skyline, tracers, and marked shells near the player during fights. Shells never land under a roof.
 - Every elite type now appears in all four fights; tanks and gunships are placed in `FIGHTS` in `chapter3.js`.
+
+## Fahad
+- 54,000 health, then 102,000. Swing damage 180, then 320. Every other attack was doubled too.
+- 14 attacks. New: `hook`, `bullrush`, `whirl`, `quake`, `summon`, and in phase 2 `carcasses` and `furnace`. Numbers in `bosses.json`, behaviour in `boss.js`.
+- `"cycle": true` makes `pick()` favour whatever has gone unused longest and rules out the last two, so he goes through the whole kit.
+- Attack times are divided by `tempo` (1.7, then 2.1). Check anything that chases or turns against the player's 5 m/s walk and 8 m/s sprint after that.
+- A jump peaks at 0.98 m, so "jumped over it" checks must use a low height (0.3).
